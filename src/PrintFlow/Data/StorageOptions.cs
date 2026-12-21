@@ -1,0 +1,20 @@
+namespace PrintFlow.Data;
+
+public class StorageOptions
+{
+    public const string SectionName = "Storage";
+
+    /// <summary>
+    /// Folder for the database and uploaded files. When empty, a PrintFlow folder in the
+    /// local application data is used. Keep it out of synced folders such as OneDrive:
+    /// syncing a live SQLite database can corrupt it.
+    /// </summary>
+    public string? DataDirectory { get; set; }
+
+    public string GetDataDirectory() =>
+        string.IsNullOrWhiteSpace(DataDirectory)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PrintFlow")
+            : Path.GetFullPath(DataDirectory);
+
+    public string GetDatabasePath() => Path.Combine(GetDataDirectory(), "printflow.db");
+}

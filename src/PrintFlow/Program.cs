@@ -1,25 +1,71 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using PrintFlow.Data;
+using PrintFlow.Models.Entities;
+using PrintFlow.Services.Identity;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+var storage = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new StorageOptions();
+var connectionString = new SqliteConnectionStringBuilder { DataSource = storage.GetDatabasePath() }.ToString();
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
+builder.Services.AddIdentityCore<AppUser>(options =>
+    {
+        // Length matters more than character classes, so only the length is enforced.
+        options.Password.RequiredLength = StaffAccountService.MinPasswordLength;
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager()
+    .AddErrorDescriber<UkrainianIdentityErrorDescriber>();
+builder.Services.AddScoped<StaffAccountService>();
+
+// Every page requires a signed-in user unless it explicitly allows anonymous access.
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+Directory.CreateDirectory(storage.GetDataDirectory());
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
 app.UseHttpsRedirection();
 
+// The interface is Ukrainian only, so the browser language is ignored.
+var culture = CultureInfo.GetCultureInfo("uk-UA");
+app.UseRequestLocalization(options =>
+{
+    options.DefaultRequestCulture = new(culture);
+    options.SupportedCultures = [culture];
+    options.SupportedUICultures = [culture];
+    options.RequestCultureProviders.Clear();
+});
+
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 app.MapRazorPages()
    .WithStaticAssets();
 
