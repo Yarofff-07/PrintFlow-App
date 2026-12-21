@@ -1,0 +1,54 @@
+@page
+@model PrintFlow.Pages.Materials.IndexModel
+@{
+    ViewData["Title"] = "Матеріали";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Матеріали</h1>
+    <a asp-page="Edit" class="btn btn-primary">Додати матеріал</a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <p>Матеріалів ще немає.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Тип</th>
+                    <th scope="col">Колір</th>
+                    <th scope="col">Бренд</th>
+                    <th scope="col" class="text-end">Ціна за кг, грн</th>
+                    <th scope="col" class="text-end">Поріг залишку, г</th>
+                    <th scope="col"><span class="visually-hidden">Дії</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var material in Model.Items)
+                {
+                    <tr class="@(material.IsActive ? "" : "table-light text-muted")">
+                        <td>
+                            @material.Type
+                            @if (!material.IsActive)
+                            {
+                                <span class="badge text-bg-secondary">Неактивний</span>
+                            }
+                        </td>
+                        <td>@material.Color</td>
+                        <td>@material.Brand</td>
+                        <td class="text-end">@material.PricePerKg.ToString("N2")</td>
+                        <td class="text-end">@material.LowStockThresholdGrams.ToString("N0")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-page="Edit" asp-route-id="@material.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
+                            <partial name="_ActiveToggle" model="(material.Id, material.IsActive)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

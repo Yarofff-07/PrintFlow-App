@@ -1,0 +1,7 @@
+@model (int Id, bool IsActive)
+
+<form method="post" asp-page-handler="SetActive" class="d-inline">
+    <input type="hidden" name="id" value="@Model.Id" />
+    <input type="hidden" name="isActive" value="@(Model.IsActive ? "false" : "true")" />
+    <button type="submit" class="btn btn-outline-secondary btn-sm">@(Model.IsActive ? "Деактивувати" : "Активувати")</button>
+</form>

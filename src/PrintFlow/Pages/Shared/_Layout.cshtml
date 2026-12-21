@@ -25,6 +25,15 @@
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-page="/Index">Головна</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Printers/Index">Принтери</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Materials/Index">Матеріали</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Settings/Index">Налаштування</a>
+                            </li>
                         </ul>
                         <span class="navbar-text me-3">@User.Identity.Name</span>
                         <form method="post" asp-page="/Account/Logout">
@@ -37,6 +46,10 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @if (TempData["Message"] is string message)
+            {
+                <div class="alert alert-success" role="status">@message</div>
+            }
             @RenderBody()
         </main>
     </div>

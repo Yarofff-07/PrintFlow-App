@@ -1,0 +1,64 @@
+@page "{id:int?}"
+@model PrintFlow.Pages.Printers.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Новий принтер" : "Редагування принтера";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" class="edit-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Input.Name" class="form-label"></label>
+            <input asp-for="Input.Name" class="form-control" />
+            <span asp-validation-for="Input.Name" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Model" class="form-label"></label>
+            <input asp-for="Input.Model" class="form-control" />
+            <span asp-validation-for="Input.Model" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.PowerWatts" class="form-label"></label>
+            <input asp-for="Input.PowerWatts" class="form-control" />
+            <span asp-validation-for="Input.PowerWatts" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.HourlyRate" class="form-label"></label>
+            <input asp-for="Input.HourlyRate" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.HourlyRate" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <h2 class="h6 mb-0">Розміри камери</h2>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.BuildWidthMm" class="form-label"></label>
+            <input asp-for="Input.BuildWidthMm" class="form-control" />
+            <span asp-validation-for="Input.BuildWidthMm" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.BuildDepthMm" class="form-label"></label>
+            <input asp-for="Input.BuildDepthMm" class="form-control" />
+            <span asp-validation-for="Input.BuildDepthMm" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.BuildHeightMm" class="form-label"></label>
+            <input asp-for="Input.BuildHeightMm" class="form-control" />
+            <span asp-validation-for="Input.BuildHeightMm" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Status" class="form-label"></label>
+            <select asp-for="Input.Status" asp-items="Html.GetEnumSelectList<PrinterStatus>()" class="form-select"></select>
+            <span asp-validation-for="Input.Status" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Зберегти</button>
+        <a asp-page="Index" class="btn btn-link">Скасувати</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

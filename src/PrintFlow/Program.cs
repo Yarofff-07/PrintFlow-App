@@ -4,8 +4,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PrintFlow.Data;
+using PrintFlow.Infrastructure;
 using PrintFlow.Models.Entities;
 using PrintFlow.Services.Identity;
+using PrintFlow.Services.Materials;
+using PrintFlow.Services.Pricing;
+using PrintFlow.Services.Printers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,12 +31,19 @@ builder.Services.AddIdentityCore<AppUser>(options =>
     .AddSignInManager()
     .AddErrorDescriber<UkrainianIdentityErrorDescriber>();
 builder.Services.AddScoped<StaffAccountService>();
+builder.Services.AddScoped<PrinterService>();
+builder.Services.AddScoped<MaterialService>();
+builder.Services.AddScoped<PricingSettingsService>();
 
 // Every page requires a signed-in user unless it explicitly allows anonymous access.
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages().AddMvcOptions(options =>
+{
+    options.ModelBinderProviders.Insert(0, new DecimalModelBinderProvider());
+    options.ModelBindingMessageProvider.UseUkrainian();
+});
 
 var app = builder.Build();
 

@@ -1,0 +1,50 @@
+@page
+@model PrintFlow.Pages.Printers.IndexModel
+@{
+    ViewData["Title"] = "Принтери";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Принтери</h1>
+    <a asp-page="Edit" class="btn btn-primary">Додати принтер</a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <p>Принтерів ще немає.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Назва</th>
+                    <th scope="col">Модель</th>
+                    <th scope="col">Стан</th>
+                    <th scope="col" class="text-end">Потужність, Вт</th>
+                    <th scope="col" class="text-end">Година, грн</th>
+                    <th scope="col">Камера, мм</th>
+                    <th scope="col"><span class="visually-hidden">Дії</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var printer in Model.Items)
+                {
+                    <tr class="@(printer.IsActive ? "" : "table-light text-muted")">
+                        <td>@printer.Name</td>
+                        <td>@printer.Model</td>
+                        <td>@(printer.IsActive ? printer.Status.GetDisplayName() : "Неактивний")</td>
+                        <td class="text-end">@printer.PowerWatts</td>
+                        <td class="text-end">@printer.HourlyRate.ToString("N2")</td>
+                        <td>@printer.BuildWidthMm × @printer.BuildDepthMm × @printer.BuildHeightMm</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-page="Edit" asp-route-id="@printer.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
+                            <partial name="_ActiveToggle" model="(printer.Id, printer.IsActive)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

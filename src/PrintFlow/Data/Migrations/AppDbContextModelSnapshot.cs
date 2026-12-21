@@ -150,6 +150,119 @@ namespace PrintFlow.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("PrintFlow.Models.Entities.Material", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("LowStockThresholdGrams")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("PricePerKg")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Type", "Color", "Brand")
+                        .IsUnique();
+
+                    b.ToTable("Materials");
+                });
+
+            modelBuilder.Entity("PrintFlow.Models.Entities.PricingSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("ElectricityPricePerKwh")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("FailureRiskPercent")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("LaborRatePerHour")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MarkupPercent")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("MinimumOrderPrice")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("WastePercent")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PricingSettings");
+                });
+
+            modelBuilder.Entity("PrintFlow.Models.Entities.Printer", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BuildDepthMm")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BuildHeightMm")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BuildWidthMm")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PowerWatts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Printers");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
                     b.HasOne("PrintFlow.Models.Entities.AppUser", null)

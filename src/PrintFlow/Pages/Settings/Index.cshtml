@@ -1,0 +1,52 @@
+@page
+@model PrintFlow.Pages.Settings.IndexModel
+@{
+    ViewData["Title"] = "Налаштування цін";
+}
+
+<h1 class="h3 mb-3">Налаштування цін</h1>
+
+@if (!Model.IsConfigured)
+{
+    <div class="alert alert-info">Налаштування ще не збережено. Вони потрібні для розрахунку вартості замовлень.</div>
+}
+
+<form method="post" class="edit-form">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Input.ElectricityPricePerKwh" class="form-label"></label>
+            <input asp-for="Input.ElectricityPricePerKwh" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.ElectricityPricePerKwh" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.LaborRatePerHour" class="form-label"></label>
+            <input asp-for="Input.LaborRatePerHour" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.LaborRatePerHour" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.WastePercent" class="form-label"></label>
+            <input asp-for="Input.WastePercent" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.WastePercent" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.FailureRiskPercent" class="form-label"></label>
+            <input asp-for="Input.FailureRiskPercent" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.FailureRiskPercent" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.MarkupPercent" class="form-label"></label>
+            <input asp-for="Input.MarkupPercent" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.MarkupPercent" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.MinimumOrderPrice" class="form-label"></label>
+            <input asp-for="Input.MinimumOrderPrice" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.MinimumOrderPrice" class="text-danger"></span>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-primary mt-4">Зберегти</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,55 @@
+@page "{id:int?}"
+@model PrintFlow.Pages.Materials.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Новий матеріал" : "Редагування матеріалу";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" class="edit-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Input.Type" class="form-label"></label>
+            <input asp-for="Input.Type" class="form-control" list="materialTypes" />
+            <span asp-validation-for="Input.Type" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Color" class="form-label"></label>
+            <input asp-for="Input.Color" class="form-control" />
+            <span asp-validation-for="Input.Color" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Brand" class="form-label"></label>
+            <input asp-for="Input.Brand" class="form-control" />
+            <span asp-validation-for="Input.Brand" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.PricePerKg" class="form-label"></label>
+            <input asp-for="Input.PricePerKg" class="form-control" inputmode="decimal" autocomplete="off" />
+            <span asp-validation-for="Input.PricePerKg" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.LowStockThresholdGrams" class="form-label"></label>
+            <input asp-for="Input.LowStockThresholdGrams" class="form-control" />
+            <span asp-validation-for="Input.LowStockThresholdGrams" class="text-danger"></span>
+        </div>
+    </div>
+    <datalist id="materialTypes">
+        <option value="PLA"></option>
+        <option value="PETG"></option>
+        <option value="ABS"></option>
+        <option value="ASA"></option>
+        <option value="TPU"></option>
+        <option value="PA"></option>
+        <option value="PC"></option>
+    </datalist>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Зберегти</button>
+        <a asp-page="Index" class="btn btn-link">Скасувати</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
