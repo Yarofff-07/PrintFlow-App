@@ -1,0 +1,66 @@
+@page
+@model PrintFlow.Pages.Inventory.IndexModel
+@{
+    ViewData["Title"] = "Склад";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Склад</h1>
+    <a asp-page="Receive" class="btn btn-primary">Додати котушку</a>
+</div>
+
+@if (Model.LowStock.Count > 0)
+{
+    <div class="alert alert-warning">
+        <strong>Низький залишок</strong>
+        <ul class="mb-0">
+            @foreach (var stock in Model.LowStock)
+            {
+                <li>@stock.Material.FullName: @stock.AvailableGrams.ToString("#,0.##") г (поріг @stock.Material.LowStockThresholdGrams.ToString("N0") г)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (Model.Spools.Count == 0)
+{
+    <p>Котушок ще немає.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Котушка</th>
+                    <th scope="col">Матеріал</th>
+                    <th scope="col" class="text-end">Залишок, г</th>
+                    <th scope="col" class="text-end">Початкова вага, г</th>
+                    <th scope="col">Надходження</th>
+                    <th scope="col"><span class="visually-hidden">Дії</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var spool in Model.Spools)
+                {
+                    <tr class="@(spool.IsArchived ? "table-light text-muted" : "")">
+                        <td>
+                            №@spool.Id
+                            @if (spool.IsArchived)
+                            {
+                                <span class="badge text-bg-secondary">В архіві</span>
+                            }
+                        </td>
+                        <td>@spool.Material.FullName</td>
+                        <td class="text-end">@spool.RemainingGrams.ToString("#,0.##")</td>
+                        <td class="text-end">@spool.InitialGrams.ToString("#,0.##")</td>
+                        <td>@spool.ReceivedOn.ToString("d")</td>
+                        <td class="text-end">
+                            <a asp-page="Spool" asp-route-id="@spool.Id" class="btn btn-outline-primary btn-sm">Відкрити</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

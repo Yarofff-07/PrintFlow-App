@@ -188,6 +188,35 @@ namespace PrintFlow.Data.Migrations
                     b.ToTable("Materials");
                 });
 
+            modelBuilder.Entity("PrintFlow.Models.Entities.MaterialSpool", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("InitialGrams")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaterialId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("ReceivedOn")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("RemainingGrams")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaterialId");
+
+                    b.ToTable("Spools");
+                });
+
             modelBuilder.Entity("PrintFlow.Models.Entities.PricingSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -263,6 +292,37 @@ namespace PrintFlow.Data.Migrations
                     b.ToTable("Printers");
                 });
 
+            modelBuilder.Entity("PrintFlow.Models.Entities.StockTransaction", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("QuantityGrams")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SpoolId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SpoolId");
+
+                    b.ToTable("StockTransactions");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
                 {
                     b.HasOne("PrintFlow.Models.Entities.AppUser", null)
@@ -288,6 +348,33 @@ namespace PrintFlow.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PrintFlow.Models.Entities.MaterialSpool", b =>
+                {
+                    b.HasOne("PrintFlow.Models.Entities.Material", "Material")
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Material");
+                });
+
+            modelBuilder.Entity("PrintFlow.Models.Entities.StockTransaction", b =>
+                {
+                    b.HasOne("PrintFlow.Models.Entities.MaterialSpool", "Spool")
+                        .WithMany("Transactions")
+                        .HasForeignKey("SpoolId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Spool");
+                });
+
+            modelBuilder.Entity("PrintFlow.Models.Entities.MaterialSpool", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 #pragma warning restore 612, 618
         }

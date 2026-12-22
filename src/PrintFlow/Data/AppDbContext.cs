@@ -9,6 +9,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
     public DbSet<Printer> Printers => Set<Printer>();
     public DbSet<Material> Materials => Set<Material>();
     public DbSet<PricingSettings> PricingSettings => Set<PricingSettings>();
+    public DbSet<MaterialSpool> Spools => Set<MaterialSpool>();
+    public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configuration) =>
+        configuration.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

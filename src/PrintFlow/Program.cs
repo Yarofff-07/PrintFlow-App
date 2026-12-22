@@ -7,6 +7,7 @@ using PrintFlow.Data;
 using PrintFlow.Infrastructure;
 using PrintFlow.Models.Entities;
 using PrintFlow.Services.Identity;
+using PrintFlow.Services.Inventory;
 using PrintFlow.Services.Materials;
 using PrintFlow.Services.Pricing;
 using PrintFlow.Services.Printers;
@@ -33,6 +34,7 @@ builder.Services.AddIdentityCore<AppUser>(options =>
 builder.Services.AddScoped<StaffAccountService>();
 builder.Services.AddScoped<PrinterService>();
 builder.Services.AddScoped<MaterialService>();
+builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<PricingSettingsService>();
 
 // Every page requires a signed-in user unless it explicitly allows anonymous access.

@@ -13,6 +13,8 @@ public class Material
     public decimal PricePerKg { get; set; }
     public int LowStockThresholdGrams { get; set; }
 
+    public string FullName => Brand == "" ? $"{Type}, {Color}" : $"{Type}, {Color}, {Brand}";
+
     /// <summary>Inactive materials stay in the database because old orders refer to them.</summary>
     public bool IsActive { get; set; } = true;
 }

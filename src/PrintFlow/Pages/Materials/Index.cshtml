@@ -23,13 +23,15 @@ else
                     <th scope="col">Колір</th>
                     <th scope="col">Бренд</th>
                     <th scope="col" class="text-end">Ціна за кг, грн</th>
+                    <th scope="col" class="text-end">Залишок, г</th>
                     <th scope="col" class="text-end">Поріг залишку, г</th>
                     <th scope="col"><span class="visually-hidden">Дії</span></th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var material in Model.Items)
+                @foreach (var stock in Model.Items)
                 {
+                    var material = stock.Material;
                     <tr class="@(material.IsActive ? "" : "table-light text-muted")">
                         <td>
                             @material.Type
@@ -41,6 +43,13 @@ else
                         <td>@material.Color</td>
                         <td>@material.Brand</td>
                         <td class="text-end">@material.PricePerKg.ToString("N2")</td>
+                        <td class="text-end">
+                            @if (stock.IsLow)
+                            {
+                                <span class="badge text-bg-warning">Мало</span>
+                            }
+                            @stock.AvailableGrams.ToString("#,0.##")
+                        </td>
                         <td class="text-end">@material.LowStockThresholdGrams.ToString("N0")</td>
                         <td class="text-end text-nowrap">
                             <a asp-page="Edit" asp-route-id="@material.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
