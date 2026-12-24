@@ -1,0 +1,34 @@
+@page
+@model PrintFlow.Pages.Orders.IndexModel
+@{
+    ViewData["Title"] = "Замовлення";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Замовлення</h1>
+    <a asp-page="Edit" class="btn btn-primary">Нове замовлення</a>
+</div>
+
+<nav aria-label="Фільтр за статусом">
+    <ul class="nav nav-pills mb-3">
+        <li class="nav-item">
+            <a class="nav-link @(Model.Status is null ? "active" : "")" aria-current="@(Model.Status is null ? "page" : null)" asp-page="Index">Усі</a>
+        </li>
+        @foreach (var status in Enum.GetValues<OrderStatus>())
+        {
+            <li class="nav-item">
+                <a class="nav-link @(Model.Status == status ? "active" : "")" aria-current="@(Model.Status == status ? "page" : null)"
+                   asp-page="Index" asp-route-status="@status">@status.GetDisplayName()</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@if (Model.Items.Count == 0)
+{
+    <p>@(Model.Status is null ? "Замовлень ще немає." : "Замовлень із цим статусом немає.")</p>
+}
+else
+{
+    <partial name="_OrderTable" model="new PrintFlow.Pages.Shared.OrderTableModel(Model.Items)" />
+}

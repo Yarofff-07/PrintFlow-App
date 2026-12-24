@@ -1,0 +1,52 @@
+@page "{id:int?}"
+@model PrintFlow.Pages.Customers.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Новий клієнт" : "Редагування клієнта";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" class="edit-form">
+    <input type="hidden" asp-for="ForOrder" />
+    <div class="row g-3">
+        <div class="col-12">
+            <label asp-for="Input.FullName" class="form-label"></label>
+            <input asp-for="Input.FullName" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Input.FullName" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Phone" class="form-label"></label>
+            <input asp-for="Input.Phone" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Input.Phone" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Email" class="form-label"></label>
+            <input asp-for="Input.Email" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Input.Email" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Notes" class="form-label"></label>
+            <textarea asp-for="Input.Notes" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Input.Notes" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">@(Model.ForOrder ? "Зберегти й перейти до замовлення" : "Зберегти")</button>
+        @if (Model.ForOrder)
+        {
+            <a asp-page="/Orders/Edit" class="btn btn-link">Скасувати</a>
+        }
+        else if (Model.Id is { } id)
+        {
+            <a asp-page="Details" asp-route-id="@id" class="btn btn-link">Скасувати</a>
+        }
+        else
+        {
+            <a asp-page="Index" class="btn btn-link">Скасувати</a>
+        }
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

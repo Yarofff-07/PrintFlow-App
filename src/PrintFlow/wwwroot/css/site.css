@@ -47,3 +47,7 @@ body {
 .edit-form {
   max-width: 45rem;
 }
+
+.text-prewrap {
+  white-space: pre-line;
+}

@@ -1,0 +1,37 @@
+using PrintFlow.Models.Enums;
+
+namespace PrintFlow.Infrastructure;
+
+/// <summary>Shared ways to show values on the pages.</summary>
+public static class Formats
+{
+    public static string Duration(int minutes) => (minutes / 60, minutes % 60) switch
+    {
+        (0, var m) => $"{m} хв",
+        (var h, 0) => $"{h} год",
+        var (h, m) => $"{h} год {m} хв",
+    };
+
+    public static string Grams(decimal grams) => $"{grams:#,0.##} г";
+
+    public static string Size(decimal x, decimal y, decimal z) => $"{x:0.##} × {y:0.##} × {z:0.##}";
+
+    public static string BadgeClass(this OrderStatus status) => status switch
+    {
+        OrderStatus.New => "text-bg-primary",
+        OrderStatus.Scheduled => "text-bg-info",
+        OrderStatus.InProgress => "text-bg-warning",
+        OrderStatus.Completed => "text-bg-success",
+        _ => "text-bg-secondary",
+    };
+
+    /// <summary>The label of the button that moves an order to <paramref name="status"/>.</summary>
+    public static string ActionName(this OrderStatus status) => status switch
+    {
+        OrderStatus.New => "Повернути в нові",
+        OrderStatus.Scheduled => "Запланувати",
+        OrderStatus.InProgress => "Почати виконання",
+        OrderStatus.Completed => "Завершити",
+        _ => "Скасувати замовлення",
+    };
+}

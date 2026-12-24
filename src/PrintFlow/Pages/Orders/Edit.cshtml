@@ -1,0 +1,51 @@
+@page "{id:int?}"
+@model PrintFlow.Pages.Orders.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Нове замовлення" : $"Редагування замовлення №{Model.Id}";
+}
+
+<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+<form method="post" class="edit-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-12">
+            <label asp-for="Input.CustomerId" class="form-label"></label>
+            <div class="d-flex gap-2">
+                <select asp-for="Input.CustomerId" asp-items="Model.CustomerOptions" class="form-select">
+                    <option value="">Виберіть клієнта</option>
+                </select>
+                @if (Model.Id is null)
+                {
+                    <a asp-page="/Customers/Edit" asp-route-forOrder="true" class="btn btn-outline-primary text-nowrap">Новий клієнт</a>
+                }
+            </div>
+            <span asp-validation-for="Input.CustomerId" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.DueDate" class="form-label"></label>
+            <input asp-for="Input.DueDate" type="date" class="form-control" />
+            <span asp-validation-for="Input.DueDate" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Notes" class="form-label"></label>
+            <textarea asp-for="Input.Notes" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="Input.Notes" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">@(Model.Id is null ? "Створити замовлення" : "Зберегти")</button>
+        @if (Model.Id is { } id)
+        {
+            <a asp-page="Details" asp-route-id="@id" class="btn btn-link">Скасувати</a>
+        }
+        else
+        {
+            <a asp-page="Index" class="btn btn-link">Скасувати</a>
+        }
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

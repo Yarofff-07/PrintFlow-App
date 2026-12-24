@@ -1,0 +1,169 @@
+@page "{id:int}"
+@model PrintFlow.Pages.Orders.DetailsModel
+@{
+    var order = Model.Order;
+    ViewData["Title"] = $"Замовлення №{order.Id}";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<p class="mb-2"><a asp-page="Index">← Замовлення</a></p>
+<div class="d-flex justify-content-between align-items-start mb-3 gap-2">
+    <h1 class="h3 mb-0">
+        Замовлення №@order.Id
+        <span class="badge @order.Status.BadgeClass() fs-6 align-middle">@order.Status.GetDisplayName()</span>
+    </h1>
+    @if (Model.CanEdit)
+    {
+        <a asp-page="Edit" asp-route-id="@order.Id" class="btn btn-outline-primary btn-sm text-nowrap">Змінити дані</a>
+    }
+</div>
+
+<dl class="row mb-4">
+    <dt class="col-sm-3">Клієнт</dt>
+    <dd class="col-sm-9"><a asp-page="/Customers/Details" asp-route-id="@order.CustomerId">@order.Customer.FullName</a></dd>
+    <dt class="col-sm-3">Термін виконання</dt>
+    <dd class="col-sm-9">
+        @if (order.DueDate is { } due)
+        {
+            @due.ToString("d")
+            @if (order.IsOverdue(today))
+            {
+                <span class="badge text-bg-danger ms-1">Прострочено</span>
+            }
+        }
+        else
+        {
+            <span>не вказано</span>
+        }
+    </dd>
+    <dt class="col-sm-3">Створено</dt>
+    <dd class="col-sm-9">@order.CreatedAtUtc.ToLocalTime().ToString("g")</dd>
+    @if (order.Notes is not null)
+    {
+        <dt class="col-sm-3">Примітки</dt>
+        <dd class="col-sm-9 text-prewrap">@order.Notes</dd>
+    }
+</dl>
+
+@if (Model.NextStatuses.Count > 0)
+{
+    <form method="post" asp-page-handler="Status" class="card card-body mb-4">
+        <h2 class="h6">Змінити статус</h2>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label for="note" class="form-label">Коментар (необов'язково)</label>
+                <input id="note" name="note" class="form-control" maxlength="@DetailsModel.MaxNoteLength" autocomplete="off" />
+            </div>
+            <div class="col-md-6 d-flex flex-wrap gap-2">
+                @foreach (var status in Model.NextStatuses)
+                {
+                    var style = status == OrderStatus.Cancelled ? "btn-outline-danger" : status == OrderStatus.New ? "btn-outline-secondary" : "btn-primary";
+                    <button type="submit" name="to" value="@status" class="btn @style">@status.ActionName()</button>
+                }
+            </div>
+        </div>
+    </form>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Позиції</h2>
+    @if (Model.CanEdit)
+    {
+        <a asp-page="Item" asp-route-orderId="@order.Id" class="btn btn-primary btn-sm">Додати позицію</a>
+    }
+</div>
+
+@if (order.Items.Count == 0)
+{
+    <p>Позицій ще немає.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Виріб</th>
+                    <th scope="col">Матеріал</th>
+                    <th scope="col" class="text-end">К-сть</th>
+                    <th scope="col" class="text-end">Час на 1 шт</th>
+                    <th scope="col" class="text-end">Вага на 1 шт</th>
+                    <th scope="col">Габарити, мм</th>
+                    @if (Model.CanEdit)
+                    {
+                        <th scope="col"><span class="visually-hidden">Дії</span></th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in order.Items)
+                {
+                    <tr>
+                        <td>
+                            @item.Name
+                            @if (item.Notes is not null)
+                            {
+                                <div class="small text-muted text-prewrap">@item.Notes</div>
+                            }
+                        </td>
+                        <td>@item.Material.FullName</td>
+                        <td class="text-end">@item.Quantity</td>
+                        <td class="text-end text-nowrap">@Formats.Duration(item.PrintMinutesPerUnit)</td>
+                        <td class="text-end text-nowrap">@Formats.Grams(item.WeightGramsPerUnit)</td>
+                        <td class="text-nowrap">@Formats.Size(item.SizeXMm, item.SizeYMm, item.SizeZMm)</td>
+                        @if (Model.CanEdit)
+                        {
+                            <td class="text-end text-nowrap">
+                                <a asp-page="Item" asp-route-orderId="@order.Id" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
+                                <form method="post" asp-page-handler="DeleteItem" asp-route-itemId="@item.Id" class="d-inline"
+                                      data-confirm="Видалити позицію «@item.Name»?">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Видалити</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-semibold">
+                    <td colspan="3">Разом</td>
+                    <td class="text-end text-nowrap">@Formats.Duration(order.TotalPrintMinutes)</td>
+                    <td class="text-end text-nowrap">@Formats.Grams(order.TotalWeightGrams)</td>
+                    <td colspan="@(Model.CanEdit ? 2 : 1)"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+}
+
+<h2 class="h5">Історія статусів</h2>
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Дата</th>
+                <th scope="col">Зміна</th>
+                <th scope="col">Коментар</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var change in order.StatusHistory)
+            {
+                <tr>
+                    <td class="text-nowrap">@change.ChangedAtUtc.ToLocalTime().ToString("g")</td>
+                    <td>
+                        @if (change.FromStatus is { } from)
+                        {
+                            @($"{from.GetDisplayName()} → {change.ToStatus.GetDisplayName()}")
+                        }
+                        else
+                        {
+                            <span>Створено</span>
+                        }
+                    </td>
+                    <td>@change.Note</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

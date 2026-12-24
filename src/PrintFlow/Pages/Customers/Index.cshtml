@@ -1,0 +1,45 @@
+@page
+@model PrintFlow.Pages.Customers.IndexModel
+@{
+    ViewData["Title"] = "Клієнти";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Клієнти</h1>
+    <a asp-page="Edit" class="btn btn-primary">Додати клієнта</a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <p>Клієнтів ще немає.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Клієнт</th>
+                    <th scope="col">Телефон</th>
+                    <th scope="col">Email</th>
+                    <th scope="col" class="text-end">Замовлень</th>
+                    <th scope="col"><span class="visually-hidden">Дії</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.Customer.FullName</td>
+                        <td>@item.Customer.Phone</td>
+                        <td>@item.Customer.Email</td>
+                        <td class="text-end">@item.OrderCount</td>
+                        <td class="text-end">
+                            <a asp-page="Details" asp-route-id="@item.Customer.Id" class="btn btn-outline-primary btn-sm">Відкрити</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

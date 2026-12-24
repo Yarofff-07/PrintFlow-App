@@ -1,0 +1,158 @@
+using Microsoft.EntityFrameworkCore;
+using PrintFlow.Data;
+using PrintFlow.Models.Entities;
+using PrintFlow.Models.Enums;
+
+namespace PrintFlow.Services.Orders;
+
+public class OrderService(AppDbContext db)
+{
+    /// <summary>Lists orders, newest first, optionally only those with the given status.</summary>
+    public Task<List<Order>> GetListAsync(OrderStatus? status = null) =>
+        db.Orders.AsNoTracking()
+            .Include(o => o.Customer)
+            .Include(o => o.Items)
+            .Where(o => status == null || o.Status == status)
+            .OrderByDescending(o => o.Id)
+            .ToListAsync();
+
+    /// <summary>Returns the order with its customer, items and history, newest history entries first.</summary>
+    public Task<Order?> FindAsync(int id) =>
+        db.Orders.AsNoTracking()
+            .Include(o => o.Customer)
+            .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Material)
+            .Include(o => o.StatusHistory.OrderByDescending(c => c.Id))
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+    /// <summary>Creates a new order. Returns null when there is no such customer.</summary>
+    public async Task<Order?> CreateAsync(OrderInput input)
+    {
+        if (!await db.Customers.AnyAsync(c => c.Id == input.CustomerId))
+        {
+            return null;
+        }
+
+        var order = new Order { Status = OrderStatus.New, CreatedAtUtc = DateTime.UtcNow };
+        input.ApplyTo(order);
+        order.StatusHistory.Add(new OrderStatusChange { ToStatus = OrderStatus.New, ChangedAtUtc = order.CreatedAtUtc });
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+        return order;
+    }
+
+    public async Task<OrderResult> UpdateAsync(int id, OrderInput input)
+    {
+        var order = await db.Orders.FindAsync(id);
+        if (CheckEditable(order) is { } problem)
+        {
+            return problem;
+        }
+
+        if (!await db.Customers.AnyAsync(c => c.Id == input.CustomerId))
+        {
+            return OrderResult.InvalidCustomer;
+        }
+
+        input.ApplyTo(order!);
+        return await SaveAsync();
+    }
+
+    /// <summary>Adds an item when <paramref name="itemId"/> is null, otherwise updates the existing one.</summary>
+    public async Task<OrderResult> SaveItemAsync(int orderId, int? itemId, OrderItemInput input)
+    {
+        var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId);
+        if (CheckEditable(order) is { } problem)
+        {
+            return problem;
+        }
+
+        var item = itemId is null ? new OrderItem() : order!.Items.FirstOrDefault(i => i.Id == itemId);
+        if (item is null)
+        {
+            return OrderResult.NotFound;
+        }
+
+        // A deactivated material is not offered for new items, but an item that already uses it may keep it.
+        var keptMaterialId = itemId is null ? (int?)null : item.MaterialId;
+        if (!await db.Materials.AnyAsync(m => m.Id == input.MaterialId && (m.IsActive || m.Id == keptMaterialId)))
+        {
+            return OrderResult.InvalidMaterial;
+        }
+
+        input.ApplyTo(item);
+        if (itemId is null)
+        {
+            order!.Items.Add(item);
+        }
+
+        return await SaveAsync();
+    }
+
+    public async Task<OrderResult> DeleteItemAsync(int orderId, int itemId)
+    {
+        var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId);
+        if (CheckEditable(order) is { } problem)
+        {
+            return problem;
+        }
+
+        if (order!.Items.FirstOrDefault(i => i.Id == itemId) is not { } item)
+        {
+            return OrderResult.NotFound;
+        }
+
+        db.OrderItems.Remove(item);
+        return await SaveAsync();
+    }
+
+    /// <summary>Moves the order to another status if the rules allow it, and records the change.</summary>
+    public async Task<OrderResult> ChangeStatusAsync(int orderId, OrderStatus to, string? note)
+    {
+        var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order is null)
+        {
+            return OrderResult.NotFound;
+        }
+
+        if (!OrderStatusRules.CanChange(order.Status, to))
+        {
+            return OrderResult.TransitionNotAllowed;
+        }
+
+        if (to == OrderStatus.Scheduled && order.Items.Count == 0)
+        {
+            return OrderResult.NoItems;
+        }
+
+        order.StatusHistory.Add(new OrderStatusChange
+        {
+            FromStatus = order.Status,
+            ToStatus = to,
+            ChangedAtUtc = DateTime.UtcNow,
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+        });
+        order.Status = to;
+        return await SaveAsync();
+    }
+
+    private static OrderResult? CheckEditable(Order? order) => order switch
+    {
+        null => OrderResult.NotFound,
+        _ when !OrderStatusRules.CanEdit(order.Status) => OrderResult.Locked,
+        _ => null,
+    };
+
+    private async Task<OrderResult> SaveAsync()
+    {
+        try
+        {
+            await db.SaveChangesAsync();
+            return OrderResult.Done;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return OrderResult.Conflict;
+        }
+    }
+}

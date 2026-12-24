@@ -26,6 +26,12 @@
                                 <a class="nav-link text-dark" asp-page="/Index">Головна</a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Orders/Index">Замовлення</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-page="/Customers/Index">Клієнти</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link text-dark" asp-page="/Printers/Index">Принтери</a>
                             </li>
                             <li class="nav-item">
@@ -49,6 +55,10 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @if (TempData["Error"] is string error)
+            {
+                <div class="alert alert-danger" role="alert">@error</div>
+            }
             @if (TempData["Message"] is string message)
             {
                 <div class="alert alert-success" role="status">@message</div>
