@@ -2,7 +2,116 @@
 @model IndexModel
 @{
     ViewData["Title"] = "Головна";
+    var dashboard = Model.Dashboard;
+    var month = Model.Month;
+    var today = DateOnly.FromDateTime(DateTime.Today);
 }
 
-<h1 class="h3">Головна</h1>
-<p>Система обліку замовлень майстерні 3D-друку.</p>
+<h1 class="h3 mb-3">Головна</h1>
+
+<div class="row g-3 mb-4">
+    @foreach (var (status, count) in dashboard.ActiveOrders)
+    {
+        <div class="col-6 col-md-3">
+            <a asp-page="/Orders/Index" asp-route-status="@status" class="card card-body stat-card text-decoration-none text-body h-100">
+                <span class="text-muted small">@status.GetDisplayName()</span>
+                <span class="stat-value">@count</span>
+            </a>
+        </div>
+    }
+    <div class="col-6 col-md-3">
+        <div class="card card-body stat-card h-100 @(dashboard.Overdue.Count > 0 ? "border-danger" : "")">
+            <span class="text-muted small">Прострочені</span>
+            <span class="stat-value @(dashboard.Overdue.Count > 0 ? "text-danger" : "")">@dashboard.Overdue.Count</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="h5">Принтери зараз</h2>
+        @if (dashboard.Printers.Count == 0)
+        {
+            <p class="text-muted">Немає активних принтерів. <a asp-page="/Printers/Edit">Додайте принтер</a>.</p>
+        }
+        else
+        {
+            <ul class="list-group mb-2">
+                @foreach (var printer in dashboard.Printers)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold">@printer.Printer.Name</div>
+                            @if (printer.Printing is { } job)
+                            {
+                                <div class="small">
+                                    Друкує: <a asp-page="/Orders/Details" asp-route-id="@job.OrderItem.OrderId">№@job.OrderItem.OrderId</a>,
+                                    @job.OrderItem.Name, @job.Quantity шт
+                                </div>
+                                <div class="small text-muted">Орієнтовно до @printer.EndsUtc?.ToLocalTime().ToString("g")</div>
+                            }
+                            else if (printer.Printer.Status != PrinterStatus.Available)
+                            {
+                                <div class="small text-muted">@printer.Printer.Status.GetDisplayName()</div>
+                            }
+                            else
+                            {
+                                <div class="small text-muted">Вільний</div>
+                            }
+                        </div>
+                        <span class="badge text-bg-light border text-nowrap">у черзі: @printer.QueuedJobs</span>
+                    </li>
+                }
+            </ul>
+            <a asp-page="/Queue/Index">Черга друку →</a>
+        }
+
+        @if (dashboard.Overdue.Count > 0)
+        {
+            <h2 class="h5 mt-4 text-danger">Прострочені замовлення</h2>
+            <ul class="list-group">
+                @foreach (var order in dashboard.Overdue)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span><a asp-page="/Orders/Details" asp-route-id="@order.Id">№@order.Id</a> @order.Customer.FullName, @order.Status.GetDisplayName().ToLowerInvariant()</span>
+                        <span class="text-danger text-nowrap">термін @order.DueDate?.ToString("d")</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <h2 class="h5">Цей місяць</h2>
+        <dl class="row mb-2">
+            <dt class="col-7 fw-normal">Виконано замовлень</dt>
+            <dd class="col-5 text-end">@month.Orders.Completed</dd>
+            <dt class="col-7 fw-normal">Дохід</dt>
+            <dd class="col-5 text-end">@Formats.Money(month.Orders.Revenue)</dd>
+            <dt class="col-7 fw-normal">Витрачено матеріалу</dt>
+            <dd class="col-5 text-end">@Formats.Grams(month.Materials.Sum(m => m.UsedGrams))</dd>
+            <dt class="col-7 fw-normal">Частка браку</dt>
+            <dd class="col-5 text-end">@Formats.Share(month.Failures.FailedShare)</dd>
+        </dl>
+        <a asp-page="/Statistics/Index">Уся статистика →</a>
+
+        <h2 class="h5 mt-4">Залишки матеріалів</h2>
+        @if (Model.LowStock.Count == 0)
+        {
+            <p class="text-muted">Усіх матеріалів достатньо.</p>
+        }
+        else
+        {
+            <ul class="list-group mb-2">
+                @foreach (var stock in Model.LowStock)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@stock.Material.FullName</span>
+                        <span class="text-danger text-nowrap">@Formats.Grams(stock.AvailableGrams) з порогу @Formats.Grams(stock.Material.LowStockThresholdGrams)</span>
+                    </li>
+                }
+            </ul>
+            <a asp-page="/Inventory/Receive">Прийняти котушку →</a>
+        }
+    </div>
+</div>

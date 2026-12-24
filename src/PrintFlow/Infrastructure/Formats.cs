@@ -18,6 +18,11 @@ public static class Formats
 
     public static string Percent(decimal value) => $"{value:0.##} %";
 
+    /// <summary>A share from 0 to 1 as a percentage, or a dash when there is nothing to divide.</summary>
+    public static string Share(decimal? share) => share is { } value ? $"{value * 100:0.#} %" : "—";
+
+    public static string Hours(decimal hours) => $"{hours:#,0.#} год";
+
     public static string FileSize(long bytes) => bytes < 1024 * 1024
         ? $"{Math.Max(1, bytes / 1024)} КБ"
         : $"{bytes / (1024m * 1024):0.#} МБ";

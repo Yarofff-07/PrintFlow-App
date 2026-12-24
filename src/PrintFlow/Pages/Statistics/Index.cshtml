@@ -1,0 +1,146 @@
+@page
+@model PrintFlow.Pages.Statistics.IndexModel
+@{
+    ViewData["Title"] = "Статистика";
+    var report = Model.Report;
+    var orders = report.Orders;
+    var today = Model.Today;
+    var thisMonth = PrintFlow.Services.Statistics.StatPeriod.Month(today);
+    var lastMonth = PrintFlow.Services.Statistics.StatPeriod.Month(today.AddMonths(-1));
+    var presets = new (string Label, DateOnly From, DateOnly To)[]
+    {
+        ("Цей місяць", thisMonth.From, thisMonth.To),
+        ("Минулий місяць", lastMonth.From, lastMonth.To),
+        ("Останні 30 днів", today.AddDays(-29), today),
+        ("Цей рік", new DateOnly(today.Year, 1, 1), new DateOnly(today.Year, 12, 31)),
+    };
+    var maxGrams = report.Materials.Count > 0 ? report.Materials.Max(m => m.UsedGrams) : 0;
+}
+
+<h1 class="h3 mb-3">Статистика</h1>
+
+<form method="get" class="row g-2 align-items-end mb-2">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger col-12" role="alert"></div>
+    <div class="col-auto">
+        <label asp-for="From" class="form-label">Від</label>
+        <input asp-for="From" type="date" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label asp-for="To" class="form-label">До</label>
+        <input asp-for="To" type="date" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Показати</button>
+    </div>
+</form>
+<nav class="mb-4" aria-label="Швидкий вибір періоду">
+    @foreach (var preset in presets)
+    {
+        var current = preset.From == report.Period.From && preset.To == report.Period.To;
+        <a asp-route-from="@preset.From.ToString("yyyy-MM-dd")" asp-route-to="@preset.To.ToString("yyyy-MM-dd")"
+           class="btn btn-sm @(current ? "btn-secondary" : "btn-outline-secondary") me-1 mb-1" aria-current="@(current ? "true" : null)">@preset.Label</a>
+    }
+</nav>
+
+<p class="text-muted">Період: @report.Period.From.ToString("d") — @report.Period.To.ToString("d"). Кожен показник рахується за датою події.</p>
+
+<h2 class="h5">Замовлення</h2>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg"><div class="card card-body stat-card"><div class="text-muted small">Виконано</div><div class="stat-value">@orders.Completed</div></div></div>
+    <div class="col-6 col-lg"><div class="card card-body stat-card"><div class="text-muted small">Дохід</div><div class="stat-value">@Formats.Money(orders.Revenue)</div></div></div>
+    <div class="col-6 col-lg"><div class="card card-body stat-card"><div class="text-muted small">Середнє замовлення</div><div class="stat-value">@(orders.AverageOrder is { } average ? Formats.Money(average) : "—")</div></div></div>
+    <div class="col-6 col-lg"><div class="card card-body stat-card"><div class="text-muted small">Виконано вчасно</div><div class="stat-value">@Formats.Share(orders.OnTimeShare)</div></div></div>
+    <div class="col-6 col-lg"><div class="card card-body stat-card"><div class="text-muted small">Скасовано</div><div class="stat-value">@orders.Cancelled</div></div></div>
+</div>
+
+<h2 class="h5">Витрати матеріалів</h2>
+@if (report.Materials.Count == 0)
+{
+    <p class="text-muted">За цей період матеріал не списувався.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Матеріал</th>
+                    <th scope="col" class="text-end">Витрачено</th>
+                    <th scope="col"><span class="visually-hidden">Частка від найбільшої витрати</span></th>
+                    <th scope="col" class="text-end">З них у браку</th>
+                    <th scope="col" class="text-end">Вартість</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var use in report.Materials)
+                {
+                    <tr>
+                        <td>@use.Material.FullName</td>
+                        <td class="text-end text-nowrap">@Formats.Grams(use.UsedGrams)</td>
+                        <td class="w-25"><partial name="_Bar" model="@(maxGrams > 0 ? use.UsedGrams / maxGrams : 0)" view-data='new ViewDataDictionary(ViewData) { ["Label"] = $"Витрата {use.Material.FullName}" }' /></td>
+                        <td class="text-end text-nowrap">@Formats.Grams(use.FailedGrams)</td>
+                        <td class="text-end text-nowrap">@Formats.Money(use.Cost)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="fw-semibold">
+                    <td>Разом</td>
+                    <td class="text-end text-nowrap">@Formats.Grams(report.Materials.Sum(m => m.UsedGrams))</td>
+                    <td></td>
+                    <td class="text-end text-nowrap">@Formats.Grams(report.Materials.Sum(m => m.FailedGrams))</td>
+                    <td class="text-end text-nowrap">@Formats.Money(report.Materials.Sum(m => m.Cost))</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    <p class="small text-muted">Вартість — за поточною ціною матеріалу. Враховано всі списання зі складу, зокрема ручні.</p>
+}
+
+<h2 class="h5">Завантаженість принтерів</h2>
+@if (report.Printers.Count == 0)
+{
+    <p class="text-muted">Принтерів немає.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Принтер</th>
+                    <th scope="col" class="text-end">Друк</th>
+                    <th scope="col">Завантаженість</th>
+                    <th scope="col" class="text-end">Надруковано завдань</th>
+                    <th scope="col" class="text-end">Брак</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var use in report.Printers)
+                {
+                    <tr>
+                        <td>@use.Printer.Name</td>
+                        <td class="text-end text-nowrap">@Formats.Hours(use.PrintHours)</td>
+                        <td class="w-25">
+                            <div class="d-flex align-items-center gap-2">
+                                <partial name="_Bar" model="use.Utilization" view-data='new ViewDataDictionary(ViewData) { ["Label"] = $"Завантаженість {use.Printer.Name}" }' />
+                                <span class="small text-nowrap">@Formats.Share(use.Utilization)</span>
+                            </div>
+                        </td>
+                        <td class="text-end">@use.DoneJobs</td>
+                        <td class="text-end">@use.FailedJobs</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">Завантаженість — частка цілодобового часу періоду (до поточного моменту), коли принтер друкував.</p>
+}
+
+<h2 class="h5">Брак</h2>
+<dl class="row">
+    <dt class="col-sm-4 fw-normal">Завдань із браком</dt>
+    <dd class="col-sm-8">@report.Failures.FailedJobs з @(report.Failures.DoneJobs + report.Failures.FailedJobs) (@Formats.Share(report.Failures.FailedShare))</dd>
+    <dt class="col-sm-4 fw-normal">Матеріалу в браку</dt>
+    <dd class="col-sm-8">@Formats.Grams(report.Failures.FailedGrams) з @Formats.Grams(report.Failures.UsedGrams) (@Formats.Share(report.Failures.FailedGramsShare))</dd>
+</dl>

@@ -1,0 +1,8 @@
+@* A horizontal bar for a share from 0 to 1. The model is the share; the label goes in ViewData["Label"]. *@
+@model decimal
+@{
+    var percent = Math.Round(Math.Clamp(Model, 0, 1) * 100, 1);
+}
+<div class="progress stat-bar" role="progressbar" aria-label="@ViewData["Label"]" aria-valuenow="@percent.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100">
+    <div class="progress-bar @ViewData["BarClass"]" style="width: @percent.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
+</div>
