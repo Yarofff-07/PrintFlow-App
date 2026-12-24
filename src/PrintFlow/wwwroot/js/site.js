@@ -5,3 +5,15 @@ document.addEventListener('submit', event => {
         event.preventDefault();
     }
 });
+
+// File inputs with data-max-bytes refuse files that are too large before the upload starts.
+document.addEventListener('change', event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.dataset.maxBytes) {
+        return;
+    }
+
+    const tooLarge = [...input.files].some(file => file.size > Number(input.dataset.maxBytes));
+    input.setCustomValidity(tooLarge ? input.dataset.maxBytesMessage : '');
+    input.reportValidity();
+});

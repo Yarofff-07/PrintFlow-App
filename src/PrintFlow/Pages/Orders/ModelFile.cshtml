@@ -1,0 +1,54 @@
+@page "{orderId:int}/{itemId:int}"
+@model PrintFlow.Pages.Orders.ModelFileModel
+@{
+    ViewData["Title"] = $"Модель: {Model.Item.Name}";
+    var file = Model.Item.ModelFile;
+}
+
+<p class="mb-2"><a asp-page="Details" asp-route-id="@Model.OrderId">← Замовлення №@Model.OrderId</a></p>
+<h1 class="h3 mb-1">Файл моделі</h1>
+<p class="mb-4">@Model.Item.Name, @Model.Item.Material.FullName</p>
+
+@if (file is not null)
+{
+    <div class="card card-body mb-4 edit-form">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+                <a asp-page-handler="Download" asp-route-orderId="@Model.OrderId" asp-route-itemId="@Model.ItemId">@file.OriginalFileName</a>
+                <div class="small text-muted">
+                    @Formats.FileSize(file.SizeBytes), завантажено @file.UploadedAtUtc.ToLocalTime().ToString("g")
+                </div>
+            </div>
+            @if (Model.CanEdit)
+            {
+                <form method="post" asp-page-handler="Delete" data-confirm="Видалити файл «@file.OriginalFileName»?">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Видалити</button>
+                </form>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <p>Файл ще не додано.</p>
+}
+
+@if (Model.CanEdit)
+{
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="edit-form">
+        <label for="file" class="form-label">@(file is null ? "Додати STL-файл" : "Замінити іншим STL-файлом")</label>
+        <input type="file" id="file" name="file" class="form-control" accept=".stl" required
+               data-max-bytes="@ModelFileModel.MaxSizeBytes" data-max-bytes-message="Файл більший за 100 МБ."
+               aria-describedby="fileHelp" />
+        <div id="fileHelp" class="form-text">Лише .stl, до 100 МБ.</div>
+        @if (ViewData.ModelState["file"]?.Errors.FirstOrDefault() is { } error)
+        {
+            <div class="text-danger" role="alert">@error.ErrorMessage</div>
+        }
+        <button type="submit" class="btn btn-primary mt-3">Завантажити</button>
+    </form>
+}
+else
+{
+    <div class="alert alert-secondary edit-form">Замовлення вже не можна змінювати, тому файл доступний лише для завантаження.</div>
+}

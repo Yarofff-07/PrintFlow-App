@@ -17,6 +17,9 @@ public class OrderItem
     public decimal SizeZMm { get; set; }
     public string? Notes { get; set; }
 
+    /// <summary>The STL model, if one is attached. An item has at most one file.</summary>
+    public ModelFile? ModelFile { get; set; }
+
     public int TotalPrintMinutes => PrintMinutesPerUnit * Quantity;
 
     public decimal TotalWeightGrams => WeightGramsPerUnit * Quantity;

@@ -48,3 +48,13 @@ public class OrderStatusChangeConfiguration : IEntityTypeConfiguration<OrderStat
         builder.HasOne(c => c.Order).WithMany(o => o.StatusHistory).HasForeignKey(c => c.OrderId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public class ModelFileConfiguration : IEntityTypeConfiguration<ModelFile>
+{
+    public void Configure(EntityTypeBuilder<ModelFile> builder)
+    {
+        builder.Property(f => f.OriginalFileName).HasMaxLength(255);
+        builder.Property(f => f.StoredFileName).HasMaxLength(50);
+        builder.HasOne(f => f.OrderItem).WithOne(i => i.ModelFile).HasForeignKey<ModelFile>(f => f.OrderItemId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

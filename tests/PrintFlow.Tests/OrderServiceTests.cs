@@ -8,8 +8,13 @@ namespace PrintFlow.Tests;
 public sealed class OrderServiceTests : IDisposable
 {
     private readonly TestDatabase _database = new();
+    private readonly TestFileStorage _files = new();
 
-    public void Dispose() => _database.Dispose();
+    public void Dispose()
+    {
+        _database.Dispose();
+        _files.Dispose();
+    }
 
     [Theory]
     [InlineData(OrderStatus.New, OrderStatus.Scheduled, true)]
@@ -148,14 +153,14 @@ public sealed class OrderServiceTests : IDisposable
         await stale.Orders.Include(o => o.Items).FirstAsync(o => o.Id == orderId);
         Assert.Equal(OrderResult.Done, await Run(s => s.ChangeStatusAsync(orderId, OrderStatus.Cancelled, null)));
 
-        Assert.Equal(OrderResult.Conflict, await new OrderService(stale).ChangeStatusAsync(orderId, OrderStatus.Cancelled, null));
+        Assert.Equal(OrderResult.Conflict, await new OrderService(stale, _files.Storage).ChangeStatusAsync(orderId, OrderStatus.Cancelled, null));
         Assert.Equal(2, (await FindAsync(orderId)).StatusHistory.Count);
     }
 
     private async Task<T> Run<T>(Func<OrderService, Task<T>> action)
     {
         await using var db = _database.CreateContext();
-        return await action(new OrderService(db));
+        return await action(new OrderService(db, _files.Storage));
     }
 
     private async Task<Order> FindAsync(int orderId) => (await Run(s => s.FindAsync(orderId)))!;

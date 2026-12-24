@@ -2,10 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using PrintFlow.Data;
 using PrintFlow.Models.Entities;
 using PrintFlow.Models.Enums;
+using PrintFlow.Services.Files;
 
 namespace PrintFlow.Services.Orders;
 
-public class OrderService(AppDbContext db)
+public class OrderService(AppDbContext db, ModelFileStorage files)
 {
     /// <summary>Lists orders, newest first, optionally only those with the given status.</summary>
     public Task<List<Order>> GetListAsync(OrderStatus? status = null) =>
@@ -21,6 +22,7 @@ public class OrderService(AppDbContext db)
         db.Orders.AsNoTracking()
             .Include(o => o.Customer)
             .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Material)
+            .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.ModelFile)
             .Include(o => o.StatusHistory.OrderByDescending(c => c.Id))
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == id);
@@ -91,7 +93,7 @@ public class OrderService(AppDbContext db)
 
     public async Task<OrderResult> DeleteItemAsync(int orderId, int itemId)
     {
-        var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId);
+        var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.ModelFile).FirstOrDefaultAsync(o => o.Id == orderId);
         if (CheckEditable(order) is { } problem)
         {
             return problem;
@@ -102,8 +104,15 @@ public class OrderService(AppDbContext db)
             return OrderResult.NotFound;
         }
 
+        var storedFileName = item.ModelFile?.StoredFileName;
         db.OrderItems.Remove(item);
-        return await SaveAsync();
+        var result = await SaveAsync();
+        if (result == OrderResult.Done && storedFileName is not null)
+        {
+            files.Delete(storedFileName);
+        }
+
+        return result;
     }
 
     /// <summary>Moves the order to another status if the rules allow it, and records the change.</summary>

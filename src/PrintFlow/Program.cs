@@ -7,6 +7,7 @@ using PrintFlow.Data;
 using PrintFlow.Infrastructure;
 using PrintFlow.Models.Entities;
 using PrintFlow.Services.Customers;
+using PrintFlow.Services.Files;
 using PrintFlow.Services.Identity;
 using PrintFlow.Services.Inventory;
 using PrintFlow.Services.Materials;
@@ -17,6 +18,7 @@ using PrintFlow.Services.Printers;
 var builder = WebApplication.CreateBuilder(args);
 
 var storage = builder.Configuration.GetSection(StorageOptions.SectionName).Get<StorageOptions>() ?? new StorageOptions();
+builder.Services.AddSingleton(storage);
 var connectionString = new SqliteConnectionStringBuilder { DataSource = storage.GetDatabasePath() }.ToString();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 
@@ -39,6 +41,8 @@ builder.Services.AddScoped<MaterialService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<ModelFileService>();
+builder.Services.AddSingleton<ModelFileStorage>();
 builder.Services.AddScoped<PricingSettingsService>();
 
 // Every page requires a signed-in user unless it explicitly allows anonymous access.

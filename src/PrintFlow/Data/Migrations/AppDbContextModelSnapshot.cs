@@ -248,6 +248,39 @@ namespace PrintFlow.Data.Migrations
                     b.ToTable("Spools");
                 });
 
+            modelBuilder.Entity("PrintFlow.Models.Entities.ModelFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderItemId")
+                        .IsUnique();
+
+                    b.ToTable("ModelFiles");
+                });
+
             modelBuilder.Entity("PrintFlow.Models.Entities.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -506,6 +539,17 @@ namespace PrintFlow.Data.Migrations
                     b.Navigation("Material");
                 });
 
+            modelBuilder.Entity("PrintFlow.Models.Entities.ModelFile", b =>
+                {
+                    b.HasOne("PrintFlow.Models.Entities.OrderItem", "OrderItem")
+                        .WithOne("ModelFile")
+                        .HasForeignKey("PrintFlow.Models.Entities.ModelFile", "OrderItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrderItem");
+                });
+
             modelBuilder.Entity("PrintFlow.Models.Entities.Order", b =>
                 {
                     b.HasOne("PrintFlow.Models.Entities.Customer", "Customer")
@@ -573,6 +617,11 @@ namespace PrintFlow.Data.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("PrintFlow.Models.Entities.OrderItem", b =>
+                {
+                    b.Navigation("ModelFile");
                 });
 #pragma warning restore 612, 618
         }

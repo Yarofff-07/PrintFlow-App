@@ -105,6 +105,17 @@ else
                             {
                                 <div class="small text-muted text-prewrap">@item.Notes</div>
                             }
+                            <div class="small">
+                                @if (item.ModelFile is { } file)
+                                {
+                                    <a asp-page="ModelFile" asp-page-handler="Download" asp-route-orderId="@order.Id" asp-route-itemId="@item.Id">@file.OriginalFileName</a>
+                                    <span class="text-muted">(@Formats.FileSize(file.SizeBytes))</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">STL не додано</span>
+                                }
+                            </div>
                         </td>
                         <td>@item.Material.FullName</td>
                         <td class="text-end">@item.Quantity</td>
@@ -115,8 +126,9 @@ else
                         {
                             <td class="text-end text-nowrap">
                                 <a asp-page="Item" asp-route-orderId="@order.Id" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
+                                <a asp-page="ModelFile" asp-route-orderId="@order.Id" asp-route-itemId="@item.Id" class="btn btn-outline-primary btn-sm">STL</a>
                                 <form method="post" asp-page-handler="DeleteItem" asp-route-itemId="@item.Id" class="d-inline"
-                                      data-confirm="Видалити позицію «@item.Name»?">
+                                      data-confirm="Видалити позицію «@item.Name»@(item.ModelFile is null ? "" : " разом із файлом моделі")?">
                                     <button type="submit" class="btn btn-outline-danger btn-sm">Видалити</button>
                                 </form>
                             </td>

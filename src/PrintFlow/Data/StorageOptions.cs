@@ -17,4 +17,7 @@ public class StorageOptions
             : Path.GetFullPath(DataDirectory);
 
     public string GetDatabasePath() => Path.Combine(GetDataDirectory(), "printflow.db");
+
+    /// <summary>Uploaded STL files. Back it up together with the database.</summary>
+    public string GetModelsDirectory() => Path.Combine(GetDataDirectory(), "models");
 }
