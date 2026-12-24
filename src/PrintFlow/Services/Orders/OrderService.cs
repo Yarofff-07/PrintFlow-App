@@ -3,6 +3,7 @@ using PrintFlow.Data;
 using PrintFlow.Models.Entities;
 using PrintFlow.Models.Enums;
 using PrintFlow.Services.Files;
+using PrintFlow.Services.Pricing;
 
 namespace PrintFlow.Services.Orders;
 
@@ -22,6 +23,7 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
         db.Orders.AsNoTracking()
             .Include(o => o.Customer)
             .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Material)
+            .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Printer)
             .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.ModelFile)
             .Include(o => o.StatusHistory.OrderByDescending(c => c.Id))
             .AsSplitQuery()
@@ -82,12 +84,32 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
             return OrderResult.InvalidMaterial;
         }
 
+        var keptPrinterId = itemId is null ? null : item.PrinterId;
+        if (!await db.Printers.AnyAsync(p => p.Id == input.PrinterId && (p.IsActive || p.Id == keptPrinterId)))
+        {
+            return OrderResult.InvalidPrinter;
+        }
+
         input.ApplyTo(item);
         if (itemId is null)
         {
             order!.Items.Add(item);
         }
 
+        // The item's data changed, so its price is calculated again with the current rates.
+        var settings = await GetSettingsAsync();
+        item.Cost = PriceCalculator.Calculate(
+            item,
+            await db.Materials.SingleAsync(m => m.Id == item.MaterialId),
+            await db.Printers.SingleAsync(p => p.Id == item.PrinterId),
+            settings,
+            DateTime.UtcNow);
+        if (order!.Status == OrderStatus.New)
+        {
+            order.MinimumPrice = settings.MinimumOrderPrice;
+        }
+
+        TouchOrder(order);
         return await SaveAsync();
     }
 
@@ -115,10 +137,33 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
         return result;
     }
 
+    /// <summary>Calculates every item price again with the current rates. Only new orders: scheduling fixes the price.</summary>
+    public async Task<OrderResult> RecalculateAsync(int orderId)
+    {
+        var order = await LoadForPricingAsync(orderId);
+        if (order is null)
+        {
+            return OrderResult.NotFound;
+        }
+
+        if (order.Status != OrderStatus.New)
+        {
+            return OrderResult.Locked;
+        }
+
+        if (await PriceAllAsync(order) is { } problem)
+        {
+            return problem;
+        }
+
+        TouchOrder(order);
+        return await SaveAsync();
+    }
+
     /// <summary>Moves the order to another status if the rules allow it, and records the change.</summary>
     public async Task<OrderResult> ChangeStatusAsync(int orderId, OrderStatus to, string? note)
     {
-        var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId);
+        var order = await LoadForPricingAsync(orderId);
         if (order is null)
         {
             return OrderResult.NotFound;
@@ -134,6 +179,12 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
             return OrderResult.NoItems;
         }
 
+        // Scheduling fixes the price: it is calculated once more with the current rates and then kept.
+        if (to == OrderStatus.Scheduled && await PriceAllAsync(order) is { } problem)
+        {
+            return problem;
+        }
+
         order.StatusHistory.Add(new OrderStatusChange
         {
             FromStatus = order.Status,
@@ -144,6 +195,41 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
         order.Status = to;
         return await SaveAsync();
     }
+
+    private Task<Order?> LoadForPricingAsync(int orderId) =>
+        db.Orders
+            .Include(o => o.Items).ThenInclude(i => i.Material)
+            .Include(o => o.Items).ThenInclude(i => i.Printer)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
+    /// <summary>Prices all items of an order loaded with materials and printers. Returns NoPrinter if an item has none.</summary>
+    private async Task<OrderResult?> PriceAllAsync(Order order)
+    {
+        if (order.Items.Any(i => i.Printer is null))
+        {
+            return OrderResult.NoPrinter;
+        }
+
+        var settings = await GetSettingsAsync();
+        var now = DateTime.UtcNow;
+        foreach (var item in order.Items)
+        {
+            item.Cost = PriceCalculator.Calculate(item, item.Material, item.Printer!, settings, now);
+        }
+
+        order.MinimumPrice = settings.MinimumOrderPrice;
+        return null;
+    }
+
+    /// <summary>Until the rates are saved for the first time, every rate is zero.</summary>
+    private async Task<PricingSettings> GetSettingsAsync() =>
+        await db.PricingSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Id == PricingSettings.SingleId) ?? new PricingSettings();
+
+    /// <summary>
+    /// Makes the save include the order row, so its status token is checked: a price must not be
+    /// changed by a request that started before the order was scheduled.
+    /// </summary>
+    private void TouchOrder(Order order) => db.Entry(order).Property(o => o.Status).IsModified = true;
 
     private static OrderResult? CheckEditable(Order? order) => order switch
     {

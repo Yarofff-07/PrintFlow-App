@@ -9,6 +9,7 @@ public sealed class OrderServiceTests : IDisposable
 {
     private readonly TestDatabase _database = new();
     private readonly TestFileStorage _files = new();
+    private int _printerId;
 
     public void Dispose()
     {
@@ -182,16 +183,25 @@ public sealed class OrderServiceTests : IDisposable
     private async Task<int> AddMaterialAsync()
     {
         await using var db = _database.CreateContext();
+        if (_printerId == 0)
+        {
+            var printer = new Printer { Name = "Printer", Model = "Test", PowerWatts = 200, HourlyRate = 10 };
+            db.Printers.Add(printer);
+            await db.SaveChangesAsync();
+            _printerId = printer.Id;
+        }
+
         var material = new Material { Type = "PLA", Color = $"Color {Guid.NewGuid()}" };
         db.Materials.Add(material);
         await db.SaveChangesAsync();
         return material.Id;
     }
 
-    private static OrderItemInput ItemInput(int materialId, int quantity = 1) => new()
+    private OrderItemInput ItemInput(int materialId, int quantity = 1) => new()
     {
         Name = "Bracket",
         MaterialId = materialId,
+        PrinterId = _printerId,
         Quantity = quantity,
         PrintHours = 1,
         PrintMinutes = 35,

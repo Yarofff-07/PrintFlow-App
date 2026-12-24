@@ -43,6 +43,10 @@ public class OrderItemInput : IValidatableObject
     [Required(ErrorMessage = "Виберіть матеріал.")]
     public int? MaterialId { get; set; }
 
+    [Display(Name = "Принтер для розрахунку")]
+    [Required(ErrorMessage = "Виберіть принтер.")]
+    public int? PrinterId { get; set; }
+
     [Display(Name = "Кількість, шт")]
     [Required(ErrorMessage = "Вкажіть кількість.")]
     [Range(1, 10000, ErrorMessage = "Значення має бути від {1} до {2}.")]
@@ -61,6 +65,17 @@ public class OrderItemInput : IValidatableObject
     [Range(0.01, 100000, ErrorMessage = "Значення має бути від {1} до {2}.")]
     [DisplayFormat(DataFormatString = "{0:0.##}", ApplyFormatInEditMode = true)]
     public decimal? WeightGrams { get; set; }
+
+    [Display(Name = "Робота оператора на 1 шт, хв")]
+    [Required(ErrorMessage = "Вкажіть час роботи, можна 0.")]
+    [Range(0, 10000, ErrorMessage = "Значення має бути від {1} до {2}.")]
+    public int? LaborMinutes { get; set; } = 0;
+
+    [Display(Name = "Додаткові витрати на 1 шт, грн")]
+    [Required(ErrorMessage = "Вкажіть витрати, можна 0.")]
+    [Range(0, 1000000, ErrorMessage = "Значення має бути від {1} до {2}.")]
+    [DisplayFormat(DataFormatString = "{0:0.##}", ApplyFormatInEditMode = true)]
+    public decimal? ExtraCost { get; set; } = 0;
 
     [Display(Name = "Ширина (X), мм")]
     [Required(ErrorMessage = "Вкажіть ширину.")]
@@ -98,6 +113,9 @@ public class OrderItemInput : IValidatableObject
     {
         Name = item.Name,
         MaterialId = item.MaterialId,
+        PrinterId = item.PrinterId,
+        LaborMinutes = item.LaborMinutesPerUnit,
+        ExtraCost = item.ExtraCostPerUnit,
         Quantity = item.Quantity,
         PrintHours = item.PrintMinutesPerUnit / 60,
         PrintMinutes = item.PrintMinutesPerUnit % 60,
@@ -113,6 +131,9 @@ public class OrderItemInput : IValidatableObject
     {
         item.Name = Name!.Trim();
         item.MaterialId = MaterialId!.Value;
+        item.PrinterId = PrinterId!.Value;
+        item.LaborMinutesPerUnit = LaborMinutes!.Value;
+        item.ExtraCostPerUnit = ExtraCost!.Value;
         item.Quantity = Quantity!.Value;
         item.PrintMinutesPerUnit = TotalMinutes;
         item.WeightGramsPerUnit = WeightGrams!.Value;

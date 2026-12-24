@@ -184,6 +184,7 @@ public sealed class ModelFileServiceTests : IDisposable
             PrintMinutesPerUnit = 30,
             WeightGramsPerUnit = 10,
             Material = new Material { Type = "PLA", Color = $"Color {Guid.NewGuid()}" },
+            Printer = new Printer { Name = $"Printer {Guid.NewGuid()}", Model = "Test", PowerWatts = 200, HourlyRate = 10 },
         };
         var order = new Order
         {

@@ -1,13 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using PrintFlow.Models.Entities;
 using PrintFlow.Services.Materials;
 using PrintFlow.Services.Orders;
+using PrintFlow.Services.Printers;
 
 namespace PrintFlow.Pages.Orders;
 
 /// <summary>Adds an item to an order when the route has no item id, otherwise edits the item.</summary>
-public class ItemModel(OrderService orders, MaterialService materials) : PageModel
+public class ItemModel(OrderService orders, MaterialService materials, PrinterService printers) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public int OrderId { get; set; }
@@ -26,6 +28,8 @@ public class ItemModel(OrderService orders, MaterialService materials) : PageMod
 
     public IReadOnlyList<SelectListItem> MaterialOptions { get; private set; } = [];
 
+    public IReadOnlyList<SelectListItem> PrinterOptions { get; private set; } = [];
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (await orders.FindAsync(OrderId) is not { } order)
@@ -39,7 +43,7 @@ public class ItemModel(OrderService orders, MaterialService materials) : PageMod
             return RedirectToPage("Details", new { id = OrderId });
         }
 
-        int? currentMaterialId = null;
+        OrderItem? current = null;
         if (Id is { } id)
         {
             if (order.Items.FirstOrDefault(i => i.Id == id) is not { } item)
@@ -48,10 +52,10 @@ public class ItemModel(OrderService orders, MaterialService materials) : PageMod
             }
 
             Input = OrderItemInput.From(item);
-            currentMaterialId = item.MaterialId;
+            current = item;
         }
 
-        await LoadMaterialsAsync(currentMaterialId);
+        await LoadOptionsAsync(current);
         return Page();
     }
 
@@ -72,6 +76,9 @@ public class ItemModel(OrderService orders, MaterialService materials) : PageMod
                 case OrderResult.InvalidMaterial:
                     ModelState.AddModelError("Input.MaterialId", "Виберіть матеріал зі списку.");
                     break;
+                case OrderResult.InvalidPrinter:
+                    ModelState.AddModelError("Input.PrinterId", "Виберіть принтер зі списку.");
+                    break;
                 default:
                     ModelState.AddModelError("", "Замовлення щойно змінилося. Перевірте його й спробуйте ще раз.");
                     break;
@@ -79,14 +86,22 @@ public class ItemModel(OrderService orders, MaterialService materials) : PageMod
         }
 
         var current = Id is { } itemId ? (await orders.FindAsync(OrderId))?.Items.FirstOrDefault(i => i.Id == itemId) : null;
-        await LoadMaterialsAsync(current?.MaterialId);
+        await LoadOptionsAsync(current);
         return Page();
     }
 
-    /// <summary>Offers active materials, plus the item's current material even if it was deactivated.</summary>
-    private async Task LoadMaterialsAsync(int? currentMaterialId) =>
+    /// <summary>Offers active materials and printers, plus the ones the item already uses even if they were deactivated.</summary>
+    private async Task LoadOptionsAsync(OrderItem? current)
+    {
         MaterialOptions = (await materials.GetAllAsync())
-            .Where(m => m.IsActive || m.Id == currentMaterialId)
+            .Where(m => m.IsActive || m.Id == current?.MaterialId)
             .Select(m => new SelectListItem(m.IsActive ? m.FullName : $"{m.FullName} (неактивний)", m.Id.ToString()))
             .ToList();
+        PrinterOptions = (await printers.GetAllAsync())
+            .Where(p => p.IsActive || p.Id == current?.PrinterId)
+            .Select(p => new SelectListItem(
+                $"{p.Name}, {p.PowerWatts} Вт, {p.HourlyRate:0.##} грн/год{(p.IsActive ? "" : " (неактивний)")}",
+                p.Id.ToString()))
+            .ToList();
+    }
 }

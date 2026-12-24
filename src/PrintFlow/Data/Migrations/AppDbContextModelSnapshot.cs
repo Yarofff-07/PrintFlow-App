@@ -296,6 +296,9 @@ namespace PrintFlow.Data.Migrations
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("MinimumPrice")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
@@ -321,6 +324,12 @@ namespace PrintFlow.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<decimal>("ExtraCostPerUnit")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("LaborMinutesPerUnit")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("MaterialId")
                         .HasColumnType("INTEGER");
 
@@ -337,6 +346,9 @@ namespace PrintFlow.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("PrintMinutesPerUnit")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PrinterId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Quantity")
@@ -359,6 +371,8 @@ namespace PrintFlow.Data.Migrations
                     b.HasIndex("MaterialId");
 
                     b.HasIndex("OrderId");
+
+                    b.HasIndex("PrinterId");
 
                     b.ToTable("OrderItems");
                 });
@@ -575,9 +589,79 @@ namespace PrintFlow.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("PrintFlow.Models.Entities.Printer", "Printer")
+                        .WithMany()
+                        .HasForeignKey("PrinterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.OwnsOne("PrintFlow.Models.Entities.ItemCost", "Cost", b1 =>
+                        {
+                            b1.Property<int>("OrderItemId")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<DateTime>("CalculatedAtUtc")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Electricity")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("ElectricityPricePerKwh")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Extra")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("FailureRisk")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("FailureRiskPercent")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Labor")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("LaborRatePerHour")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Markup")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("MarkupPercent")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("Material")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("MaterialPricePerKg")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("PrinterHourlyRate")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("PrinterPowerWatts")
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<decimal>("PrinterTime")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<decimal>("WastePercent")
+                                .HasColumnType("TEXT");
+
+                            b1.HasKey("OrderItemId");
+
+                            b1.ToTable("OrderItems");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OrderItemId");
+                        });
+
+                    b.Navigation("Cost");
+
                     b.Navigation("Material");
 
                     b.Navigation("Order");
+
+                    b.Navigation("Printer");
                 });
 
             modelBuilder.Entity("PrintFlow.Models.Entities.OrderStatusChange", b =>

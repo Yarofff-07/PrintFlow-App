@@ -15,6 +15,7 @@
                 }
                 <th scope="col">Статус</th>
                 <th scope="col" class="text-end">Позицій</th>
+                <th scope="col" class="text-end">Сума</th>
                 <th scope="col">Термін</th>
                 <th scope="col">Створено</th>
                 <th scope="col"><span class="visually-hidden">Дії</span></th>
@@ -31,6 +32,7 @@
                     }
                     <td><span class="badge @order.Status.BadgeClass()">@order.Status.GetDisplayName()</span></td>
                     <td class="text-end">@order.Items.Count</td>
+                    <td class="text-end text-nowrap">@(order.TotalPrice is { } total ? Formats.Money(total) : "—")</td>
                     <td>
                         @if (order.DueDate is { } due)
                         {

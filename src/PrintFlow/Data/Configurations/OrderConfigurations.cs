@@ -35,6 +35,13 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.Property(i => i.Notes).HasMaxLength(500);
         builder.HasOne(i => i.Order).WithMany(o => o.Items).HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(i => i.Material).WithMany().HasForeignKey(i => i.MaterialId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(i => i.Printer).WithMany().HasForeignKey(i => i.PrinterId).OnDelete(DeleteBehavior.Restrict);
+        builder.OwnsOne(i => i.Cost, cost =>
+        {
+            // A non-null calculation time tells EF that the item has a saved price.
+            cost.Property(c => c.CalculatedAtUtc).IsRequired();
+        });
+        builder.Navigation(i => i.Cost).IsRequired(false);
     }
 }
 

@@ -9,6 +9,10 @@ public enum OrderResult
     Locked,
     InvalidCustomer,
     InvalidMaterial,
+    InvalidPrinter,
+
+    /// <summary>An item has no printer, so its price cannot be calculated.</summary>
+    NoPrinter,
     TransitionNotAllowed,
 
     /// <summary>An order without items cannot be scheduled.</summary>

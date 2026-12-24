@@ -14,6 +14,10 @@ public static class Formats
 
     public static string Grams(decimal grams) => $"{grams:#,0.##} г";
 
+    public static string Money(decimal value) => $"{value:#,0.00} грн";
+
+    public static string Percent(decimal value) => $"{value:0.##} %";
+
     public static string FileSize(long bytes) => bytes < 1024 * 1024
         ? $"{Math.Max(1, bytes / 1024)} КБ"
         : $"{bytes / (1024m * 1024):0.#} МБ";

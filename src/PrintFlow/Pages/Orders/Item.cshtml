@@ -12,6 +12,11 @@
     <p>Спочатку <a asp-page="/Materials/Edit">додайте матеріал</a> до каталогу.</p>
     return;
 }
+@if (Model.PrinterOptions.Count == 0)
+{
+    <p>Спочатку <a asp-page="/Printers/Edit">додайте принтер</a>: його потужність і ставка потрібні для розрахунку ціни.</p>
+    return;
+}
 
 <form method="post" class="edit-form">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -32,6 +37,14 @@
                 <option value="">Виберіть матеріал</option>
             </select>
             <span asp-validation-for="Input.MaterialId" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.PrinterId" class="form-label"></label>
+            <select asp-for="Input.PrinterId" asp-items="Model.PrinterOptions" class="form-select" aria-describedby="printerHelp">
+                <option value="">Виберіть принтер</option>
+            </select>
+            <div id="printerHelp" class="form-text">Його потужність і ставка за годину входять у ціну.</div>
+            <span asp-validation-for="Input.PrinterId" class="text-danger"></span>
         </div>
 
         <div class="col-12">
@@ -67,6 +80,21 @@
             <label asp-for="Input.SizeZMm" class="form-label"></label>
             <input asp-for="Input.SizeZMm" class="form-control" inputmode="decimal" autocomplete="off" />
             <span asp-validation-for="Input.SizeZMm" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <h2 class="h6 mb-0">Інші витрати на одну штуку</h2>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.LaborMinutes" class="form-label"></label>
+            <input asp-for="Input.LaborMinutes" class="form-control" min="0" aria-describedby="laborHelp" />
+            <div id="laborHelp" class="form-text">Підготовка, зняття підтримок, обробка. Сам друк сюди не входить.</div>
+            <span asp-validation-for="Input.LaborMinutes" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.ExtraCost" class="form-label"></label>
+            <input asp-for="Input.ExtraCost" class="form-control" inputmode="decimal" autocomplete="off" aria-describedby="extraHelp" />
+            <div id="extraHelp" class="form-text">Наприклад, вставки, магніти чи пакування.</div>
+            <span asp-validation-for="Input.ExtraCost" class="text-danger"></span>
         </div>
         <div class="col-12">
             <label asp-for="Input.Notes" class="form-label"></label>

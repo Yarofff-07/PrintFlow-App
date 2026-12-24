@@ -89,6 +89,7 @@ else
                     <th scope="col" class="text-end">Час на 1 шт</th>
                     <th scope="col" class="text-end">Вага на 1 шт</th>
                     <th scope="col">Габарити, мм</th>
+                    <th scope="col" class="text-end">Ціна</th>
                     @if (Model.CanEdit)
                     {
                         <th scope="col"><span class="visually-hidden">Дії</span></th>
@@ -122,6 +123,7 @@ else
                         <td class="text-end text-nowrap">@Formats.Duration(item.PrintMinutesPerUnit)</td>
                         <td class="text-end text-nowrap">@Formats.Grams(item.WeightGramsPerUnit)</td>
                         <td class="text-nowrap">@Formats.Size(item.SizeXMm, item.SizeYMm, item.SizeZMm)</td>
+                        <td class="text-end text-nowrap">@(item.Cost is { } cost ? Formats.Money(cost.Price) : "—")</td>
                         @if (Model.CanEdit)
                         {
                             <td class="text-end text-nowrap">
@@ -141,11 +143,21 @@ else
                     <td colspan="3">Разом</td>
                     <td class="text-end text-nowrap">@Formats.Duration(order.TotalPrintMinutes)</td>
                     <td class="text-end text-nowrap">@Formats.Grams(order.TotalWeightGrams)</td>
-                    <td colspan="@(Model.CanEdit ? 2 : 1)"></td>
+                    <td></td>
+                    <td class="text-end text-nowrap">@(order.ItemsPrice is { } itemsPrice ? Formats.Money(itemsPrice) : "—")</td>
+                    @if (Model.CanEdit)
+                    {
+                        <td></td>
+                    }
                 </tr>
             </tfoot>
         </table>
     </div>
+}
+
+@if (order.Items.Count > 0)
+{
+    <partial name="_OrderCost" model="Model" />
 }
 
 <h2 class="h5">Історія статусів</h2>
