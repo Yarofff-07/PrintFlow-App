@@ -17,7 +17,9 @@ public sealed class TestDatabase : IDisposable
     }
 
     public AppDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        new(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(_connection, sqlite => sqlite.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
+            .Options);
 
     public void Dispose() => _connection.Dispose();
 }

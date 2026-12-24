@@ -1,0 +1,55 @@
+@page
+@model PrintFlow.Pages.Settings.BackupsModel
+@{
+    ViewData["Title"] = "Резервні копії";
+}
+
+<p class="mb-2"><a asp-page="Index">← Налаштування</a></p>
+<h1 class="h3 mb-3">Резервні копії</h1>
+
+<div class="edit-form mb-4">
+    <p>
+        Копія містить базу даних і всі STL-файли. Автоматична копія створюється раз на добу,
+        зберігаються останні @PrintFlow.Services.Backup.BackupService.KeepAutomatic. Копії, створені кнопкою, не видаляються.
+    </p>
+    <p class="small text-muted mb-3">
+        Папка копій: <code>@Model.BackupsDirectory</code>. Час від часу переносьте копію на інший диск або комп'ютер:
+        копія на тому самому диску не врятує від його поломки. Як відновити дані, описано в інструкції з розгортання.
+    </p>
+    <form method="post" asp-page-handler="Create">
+        <button type="submit" class="btn btn-primary">Створити копію зараз</button>
+    </form>
+</div>
+
+@if (Model.Backups.Count == 0)
+{
+    <p class="text-muted">Копій ще немає.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Створено</th>
+                    <th scope="col">Вид</th>
+                    <th scope="col" class="text-end">Розмір</th>
+                    <th scope="col"><span class="visually-hidden">Дії</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var backup in Model.Backups)
+                {
+                    <tr>
+                        <td>@backup.CreatedAtUtc.ToLocalTime().ToString("g")</td>
+                        <td>@(backup.IsAutomatic ? "автоматична" : "вручну")</td>
+                        <td class="text-end">@Formats.FileSize(backup.SizeBytes)</td>
+                        <td class="text-end">
+                            <a asp-page-handler="Download" asp-route-name="@backup.Name" class="btn btn-outline-primary btn-sm">Завантажити</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

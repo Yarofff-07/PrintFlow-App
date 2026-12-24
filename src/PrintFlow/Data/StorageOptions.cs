@@ -20,4 +20,9 @@ public class StorageOptions
 
     /// <summary>Uploaded STL files. Back it up together with the database.</summary>
     public string GetModelsDirectory() => Path.Combine(GetDataDirectory(), "models");
+
+    public string GetLogsDirectory() => Path.Combine(GetDataDirectory(), "logs");
+
+    /// <summary>Backup archives. Copy them to another disk or computer as well.</summary>
+    public string GetBackupsDirectory() => Path.Combine(GetDataDirectory(), "backups");
 }

@@ -1,13 +1,14 @@
 @page
 @model ErrorModel
 @{
-    ViewData["Title"] = "Помилка";
+    ViewData["Title"] = Model.Title;
 }
 
-<h1 class="h3">Сталася помилка</h1>
-<p>Не вдалося виконати запит. Спробуйте ще раз або поверніться на <a asp-page="/Index">головну сторінку</a>.</p>
+<h1 class="h3">@Model.Title</h1>
+<p>@Model.Explanation</p>
+<p><a asp-page="/Index">На головну сторінку</a></p>
 
-@if (Model.ShowRequestId)
+@if (Model.Code >= 500)
 {
-    <p class="text-muted">Код запиту: <code>@Model.RequestId</code></p>
+    <p class="text-muted small">Код запиту: <code>@Model.RequestId</code></p>
 }

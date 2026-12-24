@@ -486,3 +486,6 @@ $RECYCLE.BIN/
 *.db-shm
 *.db-wal
 App_Data/
+
+# The backup service source folder is not a Visual Studio conversion backup.
+!src/PrintFlow/Services/Backup/
