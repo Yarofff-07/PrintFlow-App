@@ -18,6 +18,15 @@ public enum OrderResult
     /// <summary>An order without items cannot be scheduled.</summary>
     NoItems,
 
+    /// <summary>The item is in the print queue or printed, so it cannot change. Cancel its jobs first.</summary>
+    HasJobs,
+
+    /// <summary>Not every unit is printed yet, or a job is still queued or printing.</summary>
+    NotPrinted,
+
+    /// <summary>A job of the order is printing right now.</summary>
+    PrintingNow,
+
     /// <summary>Another request changed the order at the same time. Nothing was saved.</summary>
     Conflict,
 }

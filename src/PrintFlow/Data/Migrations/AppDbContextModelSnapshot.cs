@@ -437,6 +437,60 @@ namespace PrintFlow.Data.Migrations
                     b.ToTable("PricingSettings");
                 });
 
+            modelBuilder.Entity("PrintFlow.Models.Entities.PrintJob", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PrinterId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("QueuePosition")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("SpoolId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("StartedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("UsedGrams")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderItemId");
+
+                    b.HasIndex("SpoolId");
+
+                    b.HasIndex("PrinterId", "Status");
+
+                    b.ToTable("PrintJobs");
+                });
+
             modelBuilder.Entity("PrintFlow.Models.Entities.Printer", b =>
                 {
                     b.Property<int>("Id")
@@ -675,6 +729,32 @@ namespace PrintFlow.Data.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("PrintFlow.Models.Entities.PrintJob", b =>
+                {
+                    b.HasOne("PrintFlow.Models.Entities.OrderItem", "OrderItem")
+                        .WithMany("PrintJobs")
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PrintFlow.Models.Entities.Printer", "Printer")
+                        .WithMany()
+                        .HasForeignKey("PrinterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PrintFlow.Models.Entities.MaterialSpool", "Spool")
+                        .WithMany()
+                        .HasForeignKey("SpoolId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("OrderItem");
+
+                    b.Navigation("Printer");
+
+                    b.Navigation("Spool");
+                });
+
             modelBuilder.Entity("PrintFlow.Models.Entities.StockTransaction", b =>
                 {
                     b.HasOne("PrintFlow.Models.Entities.MaterialSpool", "Spool")
@@ -706,6 +786,8 @@ namespace PrintFlow.Data.Migrations
             modelBuilder.Entity("PrintFlow.Models.Entities.OrderItem", b =>
                 {
                     b.Navigation("ModelFile");
+
+                    b.Navigation("PrintJobs");
                 });
 #pragma warning restore 612, 618
         }

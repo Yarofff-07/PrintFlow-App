@@ -65,3 +65,17 @@ public class ModelFileConfiguration : IEntityTypeConfiguration<ModelFile>
         builder.HasOne(f => f.OrderItem).WithOne(i => i.ModelFile).HasForeignKey<ModelFile>(f => f.OrderItemId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public class PrintJobConfiguration : IEntityTypeConfiguration<PrintJob>
+{
+    public void Configure(EntityTypeBuilder<PrintJob> builder)
+    {
+        // Two simultaneous actions on a job, such as starting it twice, must not both succeed.
+        builder.Property(j => j.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+        builder.Property(j => j.Note).HasMaxLength(200);
+        builder.HasIndex(j => new { j.PrinterId, j.Status });
+        builder.HasOne(j => j.OrderItem).WithMany(i => i.PrintJobs).HasForeignKey(j => j.OrderItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(j => j.Printer).WithMany().HasForeignKey(j => j.PrinterId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(j => j.Spool).WithMany().HasForeignKey(j => j.SpoolId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

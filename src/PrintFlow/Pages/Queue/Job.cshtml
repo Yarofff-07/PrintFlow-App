@@ -1,0 +1,60 @@
+@page "{id:int?}"
+@model PrintFlow.Pages.Queue.JobModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Нове завдання друку" : $"Завдання друку №{Model.Id}";
+    var item = Model.Item;
+}
+
+<p class="mb-2"><a asp-page="Index">← Черга друку</a></p>
+<h1 class="h3 mb-1">@ViewData["Title"]</h1>
+<p class="mb-4">
+    <a asp-page="/Orders/Details" asp-route-id="@item.OrderId">Замовлення №@item.OrderId</a>, @item.Order.Customer.FullName.
+    @item.Name, @item.Material.FullName, @Formats.Size(item.SizeXMm, item.SizeYMm, item.SizeZMm) мм,
+    @Formats.Duration(item.PrintMinutesPerUnit) на 1 шт.
+</p>
+
+<form method="post" class="edit-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-12">
+            <label asp-for="Input.PrinterId" class="form-label"></label>
+            <select asp-for="Input.PrinterId" asp-items="Model.PrinterOptions" class="form-select">
+                <option value="">Виберіть принтер</option>
+            </select>
+            <span asp-validation-for="Input.PrinterId" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="Input.Quantity" class="form-label"></label>
+            <input asp-for="Input.Quantity" class="form-control" min="1" max="@Model.AvailableQuantity" aria-describedby="quantityHelp" />
+            <div id="quantityHelp" class="form-text">Можна до @Model.AvailableQuantity шт.</div>
+            <span asp-validation-for="Input.Quantity" class="text-danger"></span>
+        </div>
+        <div class="col-md-8">
+            <label asp-for="Input.SpoolId" class="form-label"></label>
+            <select asp-for="Input.SpoolId" asp-items="Model.SpoolOptions" class="form-select" aria-describedby="spoolHelp">
+                <option value="">Не вибрано</option>
+            </select>
+            <div id="spoolHelp" class="form-text">
+                Потрібна, щоб почати друк.
+                @if (Model.SpoolOptions.Count == 0)
+                {
+                    <span>Котушок цього матеріалу немає: <a asp-page="/Inventory/Receive">прийміть котушку</a>.</span>
+                }
+            </div>
+            <span asp-validation-for="Input.SpoolId" class="text-danger"></span>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Note" class="form-label"></label>
+            <input asp-for="Input.Note" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Input.Note" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">@(Model.Id is null ? "Додати в чергу" : "Зберегти")</button>
+        <a asp-page="Index" class="btn btn-link">Скасувати</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

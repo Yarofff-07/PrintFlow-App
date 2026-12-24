@@ -25,6 +25,7 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
             .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Material)
             .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.Printer)
             .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.ModelFile)
+            .Include(o => o.Items.OrderBy(i => i.Id)).ThenInclude(i => i.PrintJobs.OrderBy(j => j.Id)).ThenInclude(j => j.Printer)
             .Include(o => o.StatusHistory.OrderByDescending(c => c.Id))
             .AsSplitQuery()
             .FirstOrDefaultAsync(o => o.Id == id);
@@ -65,7 +66,7 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
     /// <summary>Adds an item when <paramref name="itemId"/> is null, otherwise updates the existing one.</summary>
     public async Task<OrderResult> SaveItemAsync(int orderId, int? itemId, OrderItemInput input)
     {
-        var order = await db.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId);
+        var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.PrintJobs).FirstOrDefaultAsync(o => o.Id == orderId);
         if (CheckEditable(order) is { } problem)
         {
             return problem;
@@ -75,6 +76,11 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
         if (item is null)
         {
             return OrderResult.NotFound;
+        }
+
+        if (item.PrintJobs.Any(j => j.HoldsUnits))
+        {
+            return OrderResult.HasJobs;
         }
 
         // A deactivated material is not offered for new items, but an item that already uses it may keep it.
@@ -115,7 +121,7 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
 
     public async Task<OrderResult> DeleteItemAsync(int orderId, int itemId)
     {
-        var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.ModelFile).FirstOrDefaultAsync(o => o.Id == orderId);
+        var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.ModelFile).Include(o => o.Items).ThenInclude(i => i.PrintJobs).FirstOrDefaultAsync(o => o.Id == orderId);
         if (CheckEditable(order) is { } problem)
         {
             return problem;
@@ -124,6 +130,12 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
         if (order!.Items.FirstOrDefault(i => i.Id == itemId) is not { } item)
         {
             return OrderResult.NotFound;
+        }
+
+        // Even failed or cancelled jobs are history that refers to the item.
+        if (item.PrintJobs.Count > 0)
+        {
+            return OrderResult.HasJobs;
         }
 
         var storedFileName = item.ModelFile?.StoredFileName;
@@ -179,6 +191,25 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
             return OrderResult.NoItems;
         }
 
+        var jobs = order.Items.SelectMany(i => i.PrintJobs).ToList();
+        switch (to)
+        {
+            case OrderStatus.New when jobs.Any(j => j.HoldsUnits):
+                return OrderResult.HasJobs;
+            case OrderStatus.Completed when jobs.Any(j => j.IsOpen) || order.Items.Any(i => i.PrintedQuantity < i.Quantity):
+                return OrderResult.NotPrinted;
+            case OrderStatus.Cancelled when jobs.Any(j => j.Status == PrintJobStatus.Printing):
+                return OrderResult.PrintingNow;
+            case OrderStatus.Cancelled:
+                foreach (var job in jobs.Where(j => j.Status == PrintJobStatus.Queued))
+                {
+                    job.Status = PrintJobStatus.Cancelled;
+                    job.FinishedAtUtc = DateTime.UtcNow;
+                }
+
+                break;
+        }
+
         // Scheduling fixes the price: it is calculated once more with the current rates and then kept.
         if (to == OrderStatus.Scheduled && await PriceAllAsync(order) is { } problem)
         {
@@ -200,6 +231,7 @@ public class OrderService(AppDbContext db, ModelFileStorage files)
         db.Orders
             .Include(o => o.Items).ThenInclude(i => i.Material)
             .Include(o => o.Items).ThenInclude(i => i.Printer)
+            .Include(o => o.Items).ThenInclude(i => i.PrintJobs)
             .FirstOrDefaultAsync(o => o.Id == orderId);
 
     /// <summary>Prices all items of an order loaded with materials and printers. Returns NoPrinter if an item has none.</summary>

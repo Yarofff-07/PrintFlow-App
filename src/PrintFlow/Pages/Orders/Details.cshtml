@@ -158,6 +158,10 @@ else
 @if (order.Items.Count > 0)
 {
     <partial name="_OrderCost" model="Model" />
+    @if (order.Status != OrderStatus.New)
+    {
+        <partial name="_OrderPrinting" model="Model" />
+    }
 }
 
 <h2 class="h5">Історія статусів</h2>

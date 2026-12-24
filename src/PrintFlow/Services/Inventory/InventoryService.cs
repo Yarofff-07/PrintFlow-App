@@ -71,13 +71,28 @@ public class InventoryService(AppDbContext db)
             return problem;
         }
 
-        if (grams > spool!.RemainingGrams)
+        return Consume(spool!, grams, note) ?? await SaveAsync();
+    }
+
+    /// <summary>
+    /// Records a consumption on a tracked spool without saving, so that the caller saves it together
+    /// with its own changes. Returns a problem, or null when the consumption was recorded.
+    /// </summary>
+    public static StockResult? Consume(MaterialSpool spool, decimal grams, string? note)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grams);
+        if (Check(spool) is { } problem)
+        {
+            return problem;
+        }
+
+        if (grams > spool.RemainingGrams)
         {
             return StockResult.InsufficientStock;
         }
 
         AddTransaction(spool, StockTransactionType.Consumption, -grams, note);
-        return await SaveAsync();
+        return null;
     }
 
     /// <summary>Sets the balance to the measured weight and records the difference.</summary>

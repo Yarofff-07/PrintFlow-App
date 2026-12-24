@@ -12,6 +12,7 @@ using PrintFlow.Services.Identity;
 using PrintFlow.Services.Inventory;
 using PrintFlow.Services.Materials;
 using PrintFlow.Services.Orders;
+using PrintFlow.Services.Queue;
 using PrintFlow.Services.Pricing;
 using PrintFlow.Services.Printers;
 
@@ -41,6 +42,7 @@ builder.Services.AddScoped<MaterialService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<PrintJobService>();
 builder.Services.AddScoped<ModelFileService>();
 builder.Services.AddSingleton<ModelFileStorage>();
 builder.Services.AddScoped<PricingSettingsService>();

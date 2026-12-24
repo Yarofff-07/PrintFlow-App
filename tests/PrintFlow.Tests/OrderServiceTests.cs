@@ -59,19 +59,19 @@ public sealed class OrderServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Full_workflow_records_every_change_with_its_note()
+    public async Task Workflow_records_every_change_with_its_note_and_needs_prints_to_complete()
     {
         var orderId = await CreateOrderAsync();
         await AddItemAsync(orderId, await AddMaterialAsync());
 
         Assert.Equal(OrderResult.Done, await Run(s => s.ChangeStatusAsync(orderId, OrderStatus.Scheduled, " printer 1 ")));
         Assert.Equal(OrderResult.Done, await Run(s => s.ChangeStatusAsync(orderId, OrderStatus.InProgress, null)));
-        Assert.Equal(OrderResult.Done, await Run(s => s.ChangeStatusAsync(orderId, OrderStatus.Completed, "")));
+        Assert.Equal(OrderResult.NotPrinted, await Run(s => s.ChangeStatusAsync(orderId, OrderStatus.Completed, "")));
 
         var order = await FindAsync(orderId);
-        Assert.Equal(OrderStatus.Completed, order.Status);
+        Assert.Equal(OrderStatus.InProgress, order.Status);
         Assert.Equal(
-            [(OrderStatus.InProgress, OrderStatus.Completed, null), (OrderStatus.Scheduled, OrderStatus.InProgress, null),
+            [(OrderStatus.Scheduled, OrderStatus.InProgress, null),
              (OrderStatus.New, OrderStatus.Scheduled, "printer 1"), ((OrderStatus?)null, OrderStatus.New, (string?)null)],
             order.StatusHistory.Select(c => (c.FromStatus, c.ToStatus, c.Note)));
     }

@@ -5,6 +5,7 @@ using PrintFlow.Models.Entities;
 using PrintFlow.Models.Enums;
 using PrintFlow.Services.Orders;
 using PrintFlow.Services.Pricing;
+using PrintFlow.Services.Queue;
 
 namespace PrintFlow.Pages.Orders;
 
@@ -16,7 +17,11 @@ public class DetailsModel(OrderService orders, PricingSettingsService pricing) :
 
     public bool CanEdit => OrderStatusRules.CanEdit(Order.Status);
 
-    public IReadOnlyList<OrderStatus> NextStatuses => OrderStatusRules.AllowedFrom(Order.Status);
+    /// <summary>Status buttons. In Progress is not offered: starting the first print job sets it.</summary>
+    public IReadOnlyList<OrderStatus> NextStatuses =>
+        OrderStatusRules.AllowedFrom(Order.Status).Where(s => s != OrderStatus.InProgress).ToList();
+
+    public bool AcceptsJobs => PrintJobService.AcceptsJobs(Order.Status);
 
     /// <summary>Prices can be recalculated only before the order is scheduled.</summary>
     public bool CanRecalculate => Order.Status == OrderStatus.New;
@@ -69,6 +74,15 @@ public class DetailsModel(OrderService orders, PricingSettingsService pricing) :
             case OrderResult.NoPrinter:
                 Error = "Виберіть принтер у кожній позиції: без нього ціну не розрахувати.";
                 break;
+            case OrderResult.HasJobs:
+                Error = "Спочатку скасуйте завдання друку цього замовлення в черзі.";
+                break;
+            case OrderResult.NotPrinted:
+                Error = "Ще не всі штуки надруковано: перевірте чергу друку.";
+                break;
+            case OrderResult.PrintingNow:
+                Error = "Зараз друкується завдання цього замовлення. Спочатку завершіть його або позначте брак.";
+                break;
             case OrderResult.TransitionNotAllowed:
                 Error = "Такий перехід статусу неможливий.";
                 break;
@@ -114,6 +128,9 @@ public class DetailsModel(OrderService orders, PricingSettingsService pricing) :
                 return NotFound();
             case OrderResult.Locked:
                 Error = "Це замовлення вже не можна змінювати.";
+                break;
+            case OrderResult.HasJobs:
+                Error = "Позиція вже має завдання друку, тому її не можна видалити.";
                 break;
             default:
                 Error = "Замовлення щойно змінилося. Перевірте його й спробуйте ще раз.";

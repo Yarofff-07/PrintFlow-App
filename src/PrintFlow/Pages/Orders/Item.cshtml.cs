@@ -73,6 +73,9 @@ public class ItemModel(OrderService orders, MaterialService materials, PrinterSe
                 case OrderResult.Locked:
                     Error = "Це замовлення вже не можна змінювати.";
                     return RedirectToPage("Details", new { id = OrderId });
+                case OrderResult.HasJobs:
+                    Error = "Позиція вже в черзі друку. Щоб її змінити, спершу скасуйте її завдання.";
+                    return RedirectToPage("Details", new { id = OrderId });
                 case OrderResult.InvalidMaterial:
                     ModelState.AddModelError("Input.MaterialId", "Виберіть матеріал зі списку.");
                     break;

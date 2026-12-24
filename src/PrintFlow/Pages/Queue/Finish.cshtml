@@ -1,0 +1,51 @@
+@page "{id:int}"
+@model PrintFlow.Pages.Queue.FinishModel
+@{
+    var job = Model.Job;
+    var item = job.OrderItem;
+    ViewData["Title"] = Model.Failed ? $"Брак у завданні №{job.Id}" : $"Завершення завдання №{job.Id}";
+}
+
+<p class="mb-2"><a asp-page="Index">← Черга друку</a></p>
+<h1 class="h3 mb-1">@ViewData["Title"]</h1>
+<p class="mb-4">
+    <a asp-page="/Orders/Details" asp-route-id="@item.OrderId">Замовлення №@item.OrderId</a>:
+    @item.Name, @job.Quantity шт на принтері @job.Printer.Name.
+    Котушка №@job.SpoolId, залишок @Formats.Grams(job.Spool?.RemainingGrams ?? 0).
+</p>
+
+<form method="post" class="edit-form">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="Input.UsedGrams" class="form-label"></label>
+        <input asp-for="Input.UsedGrams" class="form-control" inputmode="decimal" autocomplete="off" aria-describedby="gramsHelp" />
+        <div id="gramsHelp" class="form-text">
+            За оцінкою — @Formats.Grams(Model.EstimatedGrams) разом із відходами.
+            @(Model.Failed ? "Вкажіть, скільки встигло витратитися до зупинки." : "Виправте, якщо зважили інакше.")
+            Цю вагу буде списано з котушки.
+        </div>
+        <span asp-validation-for="Input.UsedGrams" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Input.Note" class="form-label"></label>
+        <input asp-for="Input.Note" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Input.Note" class="text-danger"></span>
+    </div>
+    @if (Model.Failed)
+    {
+        <div class="form-check mb-3">
+            <input asp-for="Input.Requeue" class="form-check-input" />
+            <label asp-for="Input.Requeue" class="form-check-label"></label>
+        </div>
+    }
+    else
+    {
+        <input type="hidden" name="Input.Requeue" value="false" />
+    }
+    <button type="submit" class="btn @(Model.Failed ? "btn-danger" : "btn-success")">@(Model.Failed ? "Записати брак" : "Завершити друк")</button>
+    <a asp-page="Index" class="btn btn-link">Скасувати</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

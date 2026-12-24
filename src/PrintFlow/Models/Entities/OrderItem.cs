@@ -1,3 +1,5 @@
+using PrintFlow.Models.Enums;
+
 namespace PrintFlow.Models.Entities;
 
 /// <summary>One model in an order. The estimates are for one unit and come from the slicer.</summary>
@@ -28,6 +30,8 @@ public class OrderItem
 
     /// <summary>Null until the price is calculated.</summary>
     public ItemCost? Cost { get; set; }
+
+    public List<PrintJob> PrintJobs { get; set; } = [];
     public string? Notes { get; set; }
 
     /// <summary>The STL model, if one is attached. An item has at most one file.</summary>
@@ -36,4 +40,16 @@ public class OrderItem
     public int TotalPrintMinutes => PrintMinutesPerUnit * Quantity;
 
     public decimal TotalWeightGrams => WeightGramsPerUnit * Quantity;
+
+    /// <summary>Units that are queued, printing or printed. Failed and cancelled jobs give their units back.</summary>
+    public int PlannedQuantity => PrintJobs.Where(j => j.HoldsUnits).Sum(j => j.Quantity);
+
+    public int PrintedQuantity => PrintJobs.Where(j => j.Status == PrintJobStatus.Done).Sum(j => j.Quantity);
+
+    public int UnplannedQuantity => Math.Max(0, Quantity - PlannedQuantity);
+
+    /// <summary>Whether the model fits the printer's build volume, allowing it to be turned on the bed.</summary>
+    public bool FitsIn(Printer printer) =>
+        SizeZMm <= printer.BuildHeightMm
+        && ((SizeXMm <= printer.BuildWidthMm && SizeYMm <= printer.BuildDepthMm) || (SizeXMm <= printer.BuildDepthMm && SizeYMm <= printer.BuildWidthMm));
 }

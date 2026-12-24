@@ -1,0 +1,166 @@
+@page
+@model PrintFlow.Pages.Queue.IndexModel
+@{
+    ViewData["Title"] = "Черга друку";
+    var board = Model.Board;
+}
+
+<h1 class="h3 mb-3">Черга друку</h1>
+
+@if (board.Shortages.Count > 0)
+{
+    <div class="alert alert-warning" role="alert">
+        <strong>Не вистачає матеріалу для черги:</strong>
+        <ul class="mb-0">
+            @foreach (var shortage in board.Shortages)
+            {
+                <li>@shortage.Material.FullName: потрібно близько @Formats.Grams(shortage.NeededGrams), на складі @Formats.Grams(shortage.AvailableGrams)</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (board.Printers.Count == 0)
+{
+    <p>Немає жодного активного принтера. <a asp-page="/Printers/Edit">Додайте принтер</a>.</p>
+}
+
+@foreach (var queue in board.Printers)
+{
+    var printer = queue.Printer;
+    <section class="card mb-4" aria-labelledby="printer-@printer.Id">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h2 id="printer-@printer.Id" class="h6 mb-0">@printer.Name <span class="text-muted fw-normal">@printer.Model</span></h2>
+            <span class="badge @(printer.Status == PrinterStatus.Available && printer.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                @(printer.IsActive ? printer.Status.GetDisplayName() : "Неактивний")
+            </span>
+        </div>
+        <div class="card-body">
+            @if (queue.Warning is not null)
+            {
+                <div class="alert alert-warning py-2" role="alert">@queue.Warning</div>
+            }
+            @if (queue.Jobs.Count == 0)
+            {
+                <p class="mb-0 text-muted">Черга порожня.</p>
+            }
+            else
+            {
+                var queuedIds = queue.Jobs.Where(p => p.Job.Status == PrintJobStatus.Queued).Select(p => p.Job.Id).ToList();
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">Замовлення</th>
+                                <th scope="col">Виріб</th>
+                                <th scope="col" class="text-end">К-сть</th>
+                                <th scope="col">Котушка</th>
+                                <th scope="col">Початок</th>
+                                <th scope="col">Кінець</th>
+                                <th scope="col">Стан</th>
+                                <th scope="col"><span class="visually-hidden">Дії</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var planned in queue.Jobs)
+                            {
+                                var job = planned.Job;
+                                var item = job.OrderItem;
+                                var warnings = queue.JobWarnings[job.Id];
+                                var position = queuedIds.IndexOf(job.Id);
+                                <tr>
+                                    <td>
+                                        <a asp-page="/Orders/Details" asp-route-id="@item.OrderId">№@item.OrderId</a>
+                                        <div class="small text-muted">@item.Order.Customer.FullName</div>
+                                    </td>
+                                    <td>
+                                        @item.Name
+                                        <div class="small text-muted">@item.Material.FullName, @Formats.Duration(job.EstimatedMinutes)</div>
+                                        @foreach (var warning in warnings)
+                                        {
+                                            <div class="small text-danger">⚠ @warning</div>
+                                        }
+                                    </td>
+                                    <td class="text-end">@job.Quantity</td>
+                                    <td class="text-nowrap">
+                                        @if (job.Spool is { } spool)
+                                        {
+                                            <a asp-page="/Inventory/Spool" asp-route-id="@spool.Id">№@spool.Id</a>
+                                            <div class="small text-muted">@Formats.Grams(spool.RemainingGrams)</div>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td class="text-nowrap">@planned.StartUtc.ToLocalTime().ToString("g")</td>
+                                    <td class="text-nowrap">@planned.EndUtc.ToLocalTime().ToString("g")</td>
+                                    <td><span class="badge @(job.Status == PrintJobStatus.Printing ? "text-bg-warning" : "text-bg-light border")">@job.Status.GetDisplayName()</span></td>
+                                    <td class="text-end text-nowrap">
+                                        @if (job.Status == PrintJobStatus.Printing)
+                                        {
+                                            <a asp-page="Finish" asp-route-id="@job.Id" class="btn btn-success btn-sm">Готово</a>
+                                            <a asp-page="Finish" asp-route-id="@job.Id" asp-route-failed="true" class="btn btn-outline-danger btn-sm">Брак</a>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" asp-page-handler="Move" asp-route-id="@job.Id" asp-route-up="true" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm" disabled="@(position == 0)" aria-label="Вище в черзі">↑</button>
+                                            </form>
+                                            <form method="post" asp-page-handler="Move" asp-route-id="@job.Id" asp-route-up="false" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm" disabled="@(position == queuedIds.Count - 1)" aria-label="Нижче в черзі">↓</button>
+                                            </form>
+                                            <form method="post" asp-page-handler="Start" asp-route-id="@job.Id" class="d-inline">
+                                                <button type="submit" class="btn btn-primary btn-sm">Почати</button>
+                                            </form>
+                                            <a asp-page="Job" asp-route-id="@job.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
+                                            <form method="post" asp-page-handler="Cancel" asp-route-id="@job.Id" class="d-inline" data-confirm="Прибрати завдання з черги?">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">Скасувати</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<h2 class="h5">Ще не в черзі</h2>
+@if (board.Unplanned.Count == 0)
+{
+    <p class="text-muted">Усі позиції запланованих замовлень уже в черзі.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Замовлення</th>
+                    <th scope="col">Термін</th>
+                    <th scope="col">Виріб</th>
+                    <th scope="col">Матеріал</th>
+                    <th scope="col" class="text-end">Залишилося, шт</th>
+                    <th scope="col"><span class="visually-hidden">Дії</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in board.Unplanned)
+                {
+                    <tr>
+                        <td><a asp-page="/Orders/Details" asp-route-id="@item.OrderId">№@item.OrderId</a> <span class="text-muted">@item.Order.Customer.FullName</span></td>
+                        <td>@(item.Order.DueDate?.ToString("d") ?? "—")</td>
+                        <td>@item.Name</td>
+                        <td>@item.Material.FullName</td>
+                        <td class="text-end">@item.UnplannedQuantity з @item.Quantity</td>
+                        <td class="text-end"><a asp-page="Job" asp-route-itemId="@item.Id" class="btn btn-primary btn-sm text-nowrap">Додати в чергу</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
