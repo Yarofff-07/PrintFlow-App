@@ -175,7 +175,7 @@
                             <td class="num text-start">@(item.Order.DueDate?.ToString("d") ?? "—")</td>
                             <td class="fw-semibold">@item.Name</td>
                             <td>@item.Material.FullName</td>
-                            <td class="num">@item.UnplannedQuantity з @item.Quantity</td>
+                            <td class="num">@item.UnplannedQuantity / @item.Quantity</td>
                             <td class="text-end"><a asp-page="Job" asp-route-itemId="@item.Id" class="btn btn-primary btn-sm text-nowrap">Додати в чергу</a></td>
                         </tr>
                     }

@@ -192,7 +192,7 @@
                 <div>
                     <div class="metric-row mb-2">
                         <dt>Завдань із браком</dt>
-                        <dd>@failures.FailedJobs з @(failures.DoneJobs + failures.FailedJobs)</dd>
+                        <dd>@failures.FailedJobs / @(failures.DoneJobs + failures.FailedJobs)</dd>
                     </div>
                     <partial name="_Bar" model="failures.FailedShare ?? 0" view-data='new ViewDataDictionary(ViewData) { ["Label"] = "Частка завдань із браком", ["Tone"] = "tone-danger" }' />
                     <div class="printer-job-meta"><span>@Formats.Share(failures.FailedShare)</span></div>
@@ -200,7 +200,7 @@
                 <div>
                     <div class="metric-row mb-2">
                         <dt>Матеріалу в браку</dt>
-                        <dd>@Formats.Grams(failures.FailedGrams) з @Formats.Grams(failures.UsedGrams)</dd>
+                        <dd>@Formats.Grams(failures.FailedGrams) / @Formats.Grams(failures.UsedGrams)</dd>
                     </div>
                     <partial name="_Bar" model="failures.FailedGramsShare ?? 0" view-data='new ViewDataDictionary(ViewData) { ["Label"] = "Частка матеріалу в браку", ["Tone"] = "tone-danger" }' />
                     <div class="printer-job-meta"><span>@Formats.Share(failures.FailedGramsShare)</span></div>

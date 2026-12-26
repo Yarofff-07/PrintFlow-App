@@ -30,7 +30,7 @@
                     <tr>
                         <td class="fw-semibold">@item.Name</td>
                         <td style="min-width: 9rem">
-                            <div class="num text-start @(done ? "text-success" : "")">@item.PrintedQuantity з @item.Quantity</div>
+                            <div class="num text-start @(done ? "text-success" : "")">@item.PrintedQuantity / @item.Quantity</div>
                             <div class="meter @(done ? "tone-success" : "tone-accent") mt-1" role="progressbar" aria-label="Надруковано @item.Name" aria-valuenow="@Math.Round(share * 100).ToString(invariant)" aria-valuemin="0" aria-valuemax="100">
                                 <span style="width: @Math.Round(share * 100, 1).ToString(invariant)%"></span>
                             </div>
