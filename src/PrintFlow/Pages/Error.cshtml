@@ -4,11 +4,18 @@
     ViewData["Title"] = Model.Title;
 }
 
-<h1 class="h3">@Model.Title</h1>
-<p>@Model.Explanation</p>
-<p><a asp-page="/Index">На головну сторінку</a></p>
+<div class="error-block">
+    <div class="error-code" aria-hidden="true">@Model.Code</div>
+    <h1 class="h3">@Model.Title</h1>
+    <p class="text-muted">@Model.Explanation</p>
 
-@if (Model.Code >= 500)
-{
-    <p class="text-muted small">Код запиту: <code>@Model.RequestId</code></p>
-}
+    @if (Model.Code >= 500)
+    {
+        <dl class="details-list mb-3">
+            <dt>Код запиту</dt>
+            <dd><code>@Model.RequestId</code></dd>
+        </dl>
+    }
+
+    <a asp-page="/Index" class="btn btn-primary">На головну сторінку</a>
+</div>

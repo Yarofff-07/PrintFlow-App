@@ -2,35 +2,63 @@
 @model PrintFlow.Pages.Inventory.SpoolModel
 @{
     ViewData["Title"] = $"Котушка №{Model.Spool.Id}";
+    var spool = Model.Spool;
+    var left = spool.InitialGrams > 0 ? Math.Clamp(spool.RemainingGrams / spool.InitialGrams, 0, 1) : 0;
+    var percent = Math.Round(left * 100, 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
-<p class="mb-2"><a asp-page="Index">← Склад</a></p>
-<div class="d-flex justify-content-between align-items-start mb-3">
+<div class="page-header">
     <div>
-        <h1 class="h3 mb-1">Котушка №@Model.Spool.Id</h1>
-        <p class="mb-0">@Model.Spool.Material.FullName</p>
+        <a asp-page="Index" class="back-link">← Склад</a>
+        <h1 class="h3">
+            Котушка №@spool.Id
+            @if (spool.IsArchived)
+            {
+                <span class="pill tone-neutral">В архіві</span>
+            }
+        </h1>
+        <p class="page-subtitle">@spool.Material.FullName · надійшла @spool.ReceivedOn.ToString("d")</p>
     </div>
-    <form method="post" asp-page-handler="SetArchived">
-        <input type="hidden" name="isArchived" value="@(Model.Spool.IsArchived ? "false" : "true")" />
-        <button type="submit" class="btn btn-outline-secondary btn-sm">@(Model.Spool.IsArchived ? "Повернути з архіву" : "В архів")</button>
-    </form>
+    <div class="page-actions">
+        <form method="post" asp-page-handler="SetArchived">
+            <input type="hidden" name="isArchived" value="@(spool.IsArchived ? "false" : "true")" />
+            <button type="submit" class="btn btn-outline-secondary">@(spool.IsArchived ? "Повернути з архіву" : "В архів")</button>
+        </form>
+    </div>
 </div>
 
-<p>
-    Залишок: <strong>@Model.Spool.RemainingGrams.ToString("#,0.##") г</strong>
-    з @Model.Spool.InitialGrams.ToString("#,0.##") г. Надходження: @Model.Spool.ReceivedOn.ToString("d").
-</p>
+<div class="row g-4 mb-4">
+    <div class="col-xl-4">
+        <section class="panel h-100" aria-labelledby="spool-left-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="spool-left-title">Залишок</h2>
+                </div>
+            </div>
+            <div class="kpi-value mb-2">@Formats.Grams(spool.RemainingGrams)</div>
+            <div class="meter is-layers @(left < 0.2m ? "tone-danger" : "tone-accent") mb-2" role="progressbar" aria-label="Залишок від початкової ваги" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+                <span style="width: @percent%"></span>
+            </div>
+            <div class="printer-job-meta">
+                <span>@Formats.Share(left)</span>
+                <span>з @Formats.Grams(spool.InitialGrams)</span>
+            </div>
+            @if (spool.IsArchived)
+            {
+                <div class="alert alert-secondary mt-3 mb-0">Котушка в архіві, тому її залишок не входить до доступного запасу.</div>
+            }
+        </section>
+    </div>
 
-@if (Model.Spool.IsArchived)
-{
-    <div class="alert alert-secondary">Котушка в архіві, тому її залишок не входить до доступного запасу.</div>
-}
-else
-{
-    <div class="row g-4 mb-4">
-        <div class="col-md-6">
-            <h2 class="h5">Записати витрату</h2>
-            <form method="post" asp-page-handler="Consume">
+    @if (!spool.IsArchived)
+    {
+        <div class="col-md-6 col-xl-4">
+            <form method="post" asp-page-handler="Consume" class="edit-form h-100">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title">Записати витрату</h2>
+                    </div>
+                </div>
                 <div class="mb-3">
                     <label asp-for="Consume.Grams" class="form-label"></label>
                     <input asp-for="Consume.Grams" class="form-control" inputmode="decimal" autocomplete="off" />
@@ -44,9 +72,13 @@ else
                 <button type="submit" class="btn btn-primary">Списати</button>
             </form>
         </div>
-        <div class="col-md-6">
-            <h2 class="h5">Виправити залишок</h2>
-            <form method="post" asp-page-handler="Adjust">
+        <div class="col-md-6 col-xl-4">
+            <form method="post" asp-page-handler="Adjust" class="edit-form h-100">
+                <div class="panel-header">
+                    <div>
+                        <h2 class="panel-title">Виправити залишок</h2>
+                    </div>
+                </div>
                 <div class="mb-3">
                     <label asp-for="Adjust.ActualGrams" class="form-label"></label>
                     <input asp-for="Adjust.ActualGrams" class="form-control" inputmode="decimal" autocomplete="off" />
@@ -60,33 +92,40 @@ else
                 <button type="submit" class="btn btn-outline-primary">Виправити</button>
             </form>
         </div>
-    </div>
-}
-
-<h2 class="h5">Журнал</h2>
-<div class="table-responsive">
-    <table class="table">
-        <thead>
-            <tr>
-                <th scope="col">Дата</th>
-                <th scope="col">Операція</th>
-                <th scope="col" class="text-end">Зміна, г</th>
-                <th scope="col">Примітка</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var transaction in Model.Spool.Transactions)
-            {
-                <tr>
-                    <td>@transaction.CreatedAtUtc.ToLocalTime().ToString("g")</td>
-                    <td>@transaction.Type.GetDisplayName()</td>
-                    <td class="text-end">@transaction.QuantityGrams.ToString("+#,0.##;-#,0.##")</td>
-                    <td>@transaction.Note</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    }
 </div>
+
+<section class="panel panel-flush" aria-labelledby="journal-title">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title" id="journal-title">Журнал</h2>
+            <p class="panel-subtitle">Усі надходження та списання цієї котушки</p>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Дата</th>
+                    <th scope="col">Операція</th>
+                    <th scope="col" class="text-end">Зміна, г</th>
+                    <th scope="col">Примітка</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var transaction in spool.Transactions)
+                {
+                    <tr>
+                        <td class="num text-start">@transaction.CreatedAtUtc.ToLocalTime().ToString("g")</td>
+                        <td>@transaction.Type.GetDisplayName()</td>
+                        <td class="num @(transaction.QuantityGrams < 0 ? "text-danger" : "text-success")">@transaction.QuantityGrams.ToString("+#,0.##;-#,0.##")</td>
+                        <td class="text-muted">@transaction.Note</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

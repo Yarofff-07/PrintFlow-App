@@ -4,9 +4,16 @@
     var unpriced = order.Items.Where(i => i.Cost is null).ToList();
 }
 
-<section class="mb-4" aria-labelledby="costTitle">
-    <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-        <h2 id="costTitle" class="h5 mb-0">Вартість</h2>
+<section class="panel panel-flush mb-4" aria-labelledby="costTitle">
+    <div class="panel-header">
+        <div>
+            <h2 id="costTitle" class="panel-title">Вартість</h2>
+            <p class="panel-subtitle">
+                @(order.Status == OrderStatus.New
+                    ? "Ціна рахується з поточними тарифами й фіксується під час планування"
+                    : "Ціну зафіксовано під час планування")
+            </p>
+        </div>
         @if (Model.CanRecalculate)
         {
             <form method="post" asp-page-handler="Recalculate">
@@ -15,16 +22,20 @@
         }
     </div>
 
-    @if (Model.CanRecalculate && !Model.HasPricingSettings)
+    @if ((Model.CanRecalculate && !Model.HasPricingSettings) || unpriced.Count > 0)
     {
-        <div class="alert alert-warning">Тарифи ще не задано, тому вони враховані як нуль. Заповніть <a asp-page="/Settings/Index">налаштування</a> і перерахуйте ціну.</div>
-    }
-
-    @if (unpriced.Count > 0)
-    {
-        <div class="alert alert-warning">
-            Не розраховано: @string.Join(", ", unpriced.Select(i => $"«{i.Name}»")).
-            @(Model.CanEdit ? "Відкрийте позицію й виберіть принтер." : "")
+        <div class="panel-body">
+            @if (Model.CanRecalculate && !Model.HasPricingSettings)
+            {
+                <div class="alert alert-warning">Тарифи ще не задано, тому вони враховані як нуль. Заповніть <a asp-page="/Settings/Index">налаштування</a> і перерахуйте ціну.</div>
+            }
+            @if (unpriced.Count > 0)
+            {
+                <div class="alert alert-warning mb-0">
+                    Не розраховано: @string.Join(", ", unpriced.Select(i => $"«{i.Name}»")).
+                    @(Model.CanEdit ? "Відкрийте позицію й виберіть принтер." : "")
+                </div>
+            }
         </div>
     }
 
@@ -50,8 +61,8 @@
                     var cost = item.Cost!;
                     <tr>
                         <td>
-                            @item.Name
-                            <details class="small text-muted">
+                            <span class="fw-semibold">@item.Name</span>
+                            <details class="cell-sub">
                                 <summary>Тарифи</summary>
                                 <div>@item.Quantity шт; @Formats.Money(cost.MaterialPricePerKg)/кг, відходи @Formats.Percent(cost.WastePercent)</div>
                                 <div>@(item.Printer?.Name ?? "принтер"): @cost.PrinterPowerWatts Вт, @Formats.Money(cost.PrinterHourlyRate)/год</div>
@@ -60,15 +71,15 @@
                                 <div>Розраховано @cost.CalculatedAtUtc.ToLocalTime().ToString("g")</div>
                             </details>
                         </td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.Material)</td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.Electricity)</td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.PrinterTime)</td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.Labor)</td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.Extra)</td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.FailureRisk)</td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.Cost)</td>
-                        <td class="text-end text-nowrap">@Formats.Money(cost.Markup)</td>
-                        <td class="text-end text-nowrap fw-semibold">@Formats.Money(cost.Price)</td>
+                        <td class="num">@Formats.Money(cost.Material)</td>
+                        <td class="num">@Formats.Money(cost.Electricity)</td>
+                        <td class="num">@Formats.Money(cost.PrinterTime)</td>
+                        <td class="num">@Formats.Money(cost.Labor)</td>
+                        <td class="num">@Formats.Money(cost.Extra)</td>
+                        <td class="num">@Formats.Money(cost.FailureRisk)</td>
+                        <td class="num">@Formats.Money(cost.Cost)</td>
+                        <td class="num">@Formats.Money(cost.Markup)</td>
+                        <td class="num fw-semibold">@Formats.Money(cost.Price)</td>
                     </tr>
                 }
             </tbody>
@@ -77,27 +88,24 @@
 
     @if (order.TotalPrice is { } total)
     {
-        <dl class="row mb-1 cost-summary">
-            @if (total > order.ItemsPrice)
-            {
-                <dt class="col-sm-9 text-sm-end fw-normal">Сума позицій</dt>
-                <dd class="col-sm-3 text-sm-end mb-1">@Formats.Money(order.ItemsPrice!.Value)</dd>
-                <dt class="col-sm-9 text-sm-end fw-normal">Застосовано мінімальну ціну замовлення</dt>
-                <dd class="col-sm-3 text-sm-end mb-1">@Formats.Money(order.MinimumPrice)</dd>
-            }
-            <dt class="col-sm-9 text-sm-end">До сплати</dt>
-            <dd class="col-sm-3 text-sm-end fs-5 fw-semibold mb-0">@Formats.Money(total)</dd>
-        </dl>
+        <div class="panel-body">
+            <dl class="cost-summary">
+                @if (total > order.ItemsPrice)
+                {
+                    <div class="metric-row">
+                        <dt>Сума позицій</dt>
+                        <dd>@Formats.Money(order.ItemsPrice!.Value)</dd>
+                    </div>
+                    <div class="metric-row">
+                        <dt>Застосовано мінімальну ціну замовлення</dt>
+                        <dd>@Formats.Money(order.MinimumPrice)</dd>
+                    </div>
+                }
+                <div class="metric-row is-total">
+                    <dt>До сплати</dt>
+                    <dd>@Formats.Money(total)</dd>
+                </div>
+            </dl>
+        </div>
     }
-
-    <p class="small text-muted mb-0">
-        @if (order.Status == OrderStatus.New)
-        {
-            <span>Ціна рахується з поточними тарифами, коли зберігаєте позицію. Під час планування її буде перераховано востаннє й зафіксовано.</span>
-        }
-        else
-        {
-            <span>Ціну зафіксовано під час планування: зміни тарифів на неї не впливають.</span>
-        }
-    </p>
 </section>

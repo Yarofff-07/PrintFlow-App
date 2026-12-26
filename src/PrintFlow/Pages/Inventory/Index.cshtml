@@ -2,11 +2,17 @@
 @model PrintFlow.Pages.Inventory.IndexModel
 @{
     ViewData["Title"] = "Склад";
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Склад</h1>
-    <a asp-page="Receive" class="btn btn-primary">Додати котушку</a>
+<div class="page-header">
+    <div>
+        <h1 class="h3">Склад</h1>
+        <p class="page-subtitle">Котушок: @Model.Spools.Count(s => !s.IsArchived) · в архіві: @Model.Spools.Count(s => s.IsArchived)</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Receive" class="btn btn-primary">Додати котушку</a>
+    </div>
 </div>
 
 @if (Model.LowStock.Count > 0)
@@ -22,45 +28,54 @@
     </div>
 }
 
-@if (Model.Spools.Count == 0)
-{
-    <p>Котушок ще немає.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">Котушка</th>
-                    <th scope="col">Матеріал</th>
-                    <th scope="col" class="text-end">Залишок, г</th>
-                    <th scope="col" class="text-end">Початкова вага, г</th>
-                    <th scope="col">Надходження</th>
-                    <th scope="col"><span class="visually-hidden">Дії</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var spool in Model.Spools)
-                {
-                    <tr class="@(spool.IsArchived ? "table-light text-muted" : "")">
-                        <td>
-                            №@spool.Id
-                            @if (spool.IsArchived)
-                            {
-                                <span class="badge text-bg-secondary">В архіві</span>
-                            }
-                        </td>
-                        <td>@spool.Material.FullName</td>
-                        <td class="text-end">@spool.RemainingGrams.ToString("#,0.##")</td>
-                        <td class="text-end">@spool.InitialGrams.ToString("#,0.##")</td>
-                        <td>@spool.ReceivedOn.ToString("d")</td>
-                        <td class="text-end">
-                            <a asp-page="Spool" asp-route-id="@spool.Id" class="btn btn-outline-primary btn-sm">Відкрити</a>
-                        </td>
+<section class="panel panel-flush" aria-label="Котушки">
+    @if (Model.Spools.Count == 0)
+    {
+        <div class="empty-state">Котушок ще немає.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Котушка</th>
+                        <th scope="col">Матеріал</th>
+                        <th scope="col" class="text-end">Залишок, г</th>
+                        <th scope="col"><span class="visually-hidden">Залишок від початкової ваги</span></th>
+                        <th scope="col" class="text-end">Початкова вага, г</th>
+                        <th scope="col">Надходження</th>
+                        <th scope="col"><span class="visually-hidden">Дії</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                </thead>
+                <tbody>
+                    @foreach (var spool in Model.Spools)
+                    {
+                        var left = spool.InitialGrams > 0 ? Math.Clamp(spool.RemainingGrams / spool.InitialGrams, 0, 1) : 0;
+                        <tr class="@(spool.IsArchived ? "is-inactive" : "")">
+                            <td class="text-nowrap">
+                                <a asp-page="Spool" asp-route-id="@spool.Id" class="num">№@spool.Id</a>
+                                @if (spool.IsArchived)
+                                {
+                                    <span class="pill tone-neutral ms-1">В архіві</span>
+                                }
+                            </td>
+                            <td>@spool.Material.FullName</td>
+                            <td class="num">@spool.RemainingGrams.ToString("#,0.##")</td>
+                            <td style="min-width: 7rem">
+                                <div class="meter @(left < 0.2m ? "tone-danger" : "tone-accent")" role="progressbar" aria-label="Залишок котушки №@spool.Id" aria-valuenow="@Math.Round(left * 100).ToString(invariant)" aria-valuemin="0" aria-valuemax="100">
+                                    <span style="width: @Math.Round(left * 100, 1).ToString(invariant)%"></span>
+                                </div>
+                            </td>
+                            <td class="num text-muted">@spool.InitialGrams.ToString("#,0.##")</td>
+                            <td class="num text-start">@spool.ReceivedOn.ToString("d")</td>
+                            <td class="text-end">
+                                <a asp-page="Spool" asp-route-id="@spool.Id" class="btn btn-outline-primary btn-sm">Відкрити</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

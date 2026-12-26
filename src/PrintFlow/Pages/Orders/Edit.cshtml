@@ -4,7 +4,19 @@
     ViewData["Title"] = Model.Id is null ? "Нове замовлення" : $"Редагування замовлення №{Model.Id}";
 }
 
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<div class="page-header">
+    <div>
+        @if (Model.Id is { } backId)
+        {
+            <a asp-page="Details" asp-route-id="@backId" class="back-link">← Замовлення №@backId</a>
+        }
+        else
+        {
+            <a asp-page="Index" class="back-link">← Замовлення</a>
+        }
+        <h1 class="h3">@ViewData["Title"]</h1>
+    </div>
+</div>
 
 <form method="post" class="edit-form">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -33,7 +45,7 @@
             <span asp-validation-for="Input.Notes" class="text-danger"></span>
         </div>
     </div>
-    <div class="mt-4">
+    <div class="form-actions">
         <button type="submit" class="btn btn-primary">@(Model.Id is null ? "Створити замовлення" : "Зберегти")</button>
         @if (Model.Id is { } id)
         {

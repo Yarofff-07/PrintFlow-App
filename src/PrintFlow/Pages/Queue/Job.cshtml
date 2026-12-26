@@ -5,13 +5,17 @@
     var item = Model.Item;
 }
 
-<p class="mb-2"><a asp-page="Index">← Черга друку</a></p>
-<h1 class="h3 mb-1">@ViewData["Title"]</h1>
-<p class="mb-4">
-    <a asp-page="/Orders/Details" asp-route-id="@item.OrderId">Замовлення №@item.OrderId</a>, @item.Order.Customer.FullName.
-    @item.Name, @item.Material.FullName, @Formats.Size(item.SizeXMm, item.SizeYMm, item.SizeZMm) мм,
-    @Formats.Duration(item.PrintMinutesPerUnit) на 1 шт.
-</p>
+<div class="page-header">
+    <div>
+        <a asp-page="Index" class="back-link">← Черга друку</a>
+        <h1 class="h3">@ViewData["Title"]</h1>
+        <p class="page-lead">
+            <a asp-page="/Orders/Details" asp-route-id="@item.OrderId">Замовлення №@item.OrderId</a>, @item.Order.Customer.FullName.
+            @item.Name, @item.Material.FullName, @Formats.Size(item.SizeXMm, item.SizeYMm, item.SizeZMm) мм,
+            @Formats.Duration(item.PrintMinutesPerUnit) на 1 шт.
+        </p>
+    </div>
+</div>
 
 <form method="post" class="edit-form">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -49,7 +53,7 @@
             <span asp-validation-for="Input.Note" class="text-danger"></span>
         </div>
     </div>
-    <div class="mt-4">
+    <div class="form-actions">
         <button type="submit" class="btn btn-primary">@(Model.Id is null ? "Додати в чергу" : "Зберегти")</button>
         <a asp-page="Index" class="btn btn-link">Скасувати</a>
     </div>

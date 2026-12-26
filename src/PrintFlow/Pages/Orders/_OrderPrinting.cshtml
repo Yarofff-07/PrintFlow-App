@@ -1,19 +1,23 @@
 @model PrintFlow.Pages.Orders.DetailsModel
 @{
     var order = Model.Order;
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
 }
 
-<section class="mb-4" aria-labelledby="printingTitle">
-    <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-        <h2 id="printingTitle" class="h5 mb-0">Друк</h2>
-        <a asp-page="/Queue/Index" class="btn btn-outline-primary btn-sm">Черга друку</a>
+<section class="panel panel-flush mb-4" aria-labelledby="printingTitle">
+    <div class="panel-header">
+        <div>
+            <h2 id="printingTitle" class="panel-title">Друк</h2>
+            <p class="panel-subtitle">Скільки надруковано і які завдання в черзі</p>
+        </div>
+        <a asp-page="/Queue/Index" class="panel-link">Черга →</a>
     </div>
     <div class="table-responsive">
-        <table class="table table-sm align-middle">
+        <table class="table align-middle">
             <thead>
                 <tr>
                     <th scope="col">Виріб</th>
-                    <th scope="col" class="text-end">Надруковано</th>
+                    <th scope="col">Надруковано</th>
                     <th scope="col">Завдання</th>
                     <th scope="col"><span class="visually-hidden">Дії</span></th>
                 </tr>
@@ -21,9 +25,16 @@
             <tbody>
                 @foreach (var item in order.Items)
                 {
+                    var share = item.Quantity > 0 ? Math.Clamp((decimal)item.PrintedQuantity / item.Quantity, 0, 1) : 0;
+                    var done = item.PrintedQuantity >= item.Quantity;
                     <tr>
-                        <td>@item.Name</td>
-                        <td class="text-end text-nowrap @(item.PrintedQuantity >= item.Quantity ? "text-success fw-semibold" : "")">@item.PrintedQuantity з @item.Quantity</td>
+                        <td class="fw-semibold">@item.Name</td>
+                        <td style="min-width: 9rem">
+                            <div class="num text-start @(done ? "text-success" : "")">@item.PrintedQuantity з @item.Quantity</div>
+                            <div class="meter @(done ? "tone-success" : "tone-accent") mt-1" role="progressbar" aria-label="Надруковано @item.Name" aria-valuenow="@Math.Round(share * 100).ToString(invariant)" aria-valuemin="0" aria-valuemax="100">
+                                <span style="width: @Math.Round(share * 100, 1).ToString(invariant)%"></span>
+                            </div>
+                        </td>
                         <td>
                             @if (item.PrintJobs.Count == 0)
                             {
@@ -31,12 +42,13 @@
                             }
                             @foreach (var job in item.PrintJobs)
                             {
-                                <div class="small">
-                                    №@job.Id: @job.Quantity шт, @job.Printer.Name —
-                                    <span class="@(job.Status is PrintJobStatus.Failed ? "text-danger" : "")">@job.Status.GetDisplayName()</span>
+                                <div class="job-line">
+                                    <span class="num">№@job.Id</span>
+                                    <span class="pill @job.Status.Tone()">@job.Status.GetDisplayName()</span>
+                                    <span>@job.Quantity шт, @job.Printer.Name</span>
                                     @if (job.UsedGrams is { } used)
                                     {
-                                        <span class="text-muted">(@Formats.Grams(used))</span>
+                                        <span class="text-muted num">@Formats.Grams(used)</span>
                                     }
                                 </div>
                             }

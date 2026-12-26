@@ -5,113 +5,238 @@
     var dashboard = Model.Dashboard;
     var month = Model.Month;
     var today = DateOnly.FromDateTime(DateTime.Today);
+    var now = DateTime.UtcNow;
+    var overdue = dashboard.Overdue.Count;
+    var printing = dashboard.Printers.Count(p => p.Printing is not null);
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;
+
+    string Percent(decimal share) => Math.Round(Math.Clamp(share, 0, 1) * 100, 1).ToString(invariant);
+
+    string KpiNote(OrderStatus status, int count) => (status, count) switch
+    {
+        (_, 0) => "немає",
+        (OrderStatus.New, _) => "чекають на планування",
+        (OrderStatus.Scheduled, _) => "чекають на друк",
+        _ => "у роботі зараз",
+    };
 }
 
-<h1 class="h3 mb-3">Головна</h1>
+<div class="page-header">
+    <div>
+        <h1 class="h3">Головна</h1>
+        <p class="page-subtitle">@today.ToString("dd.MM.yyyy") · друкує @printing з @dashboard.Printers.Count</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="/Queue/Index" class="btn btn-outline-secondary">Черга друку</a>
+        <a asp-page="/Orders/Edit" class="btn btn-primary">Нове замовлення</a>
+    </div>
+</div>
 
-<div class="row g-3 mb-4">
+<div class="kpi-strip mb-4">
     @foreach (var (status, count) in dashboard.ActiveOrders)
     {
-        <div class="col-6 col-md-3">
-            <a asp-page="/Orders/Index" asp-route-status="@status" class="card card-body stat-card text-decoration-none text-body h-100">
-                <span class="text-muted small">@status.GetDisplayName()</span>
-                <span class="stat-value">@count</span>
-            </a>
-        </div>
+        <a asp-page="/Orders/Index" asp-route-status="@status" class="kpi-cell @status.Tone()">
+            <span class="kpi-label">@status.GetDisplayName()</span>
+            <span class="kpi-value">@count.ToString("00")</span>
+            <span class="kpi-note">@KpiNote(status, count)</span>
+        </a>
     }
-    <div class="col-6 col-md-3">
-        <div class="card card-body stat-card h-100 @(dashboard.Overdue.Count > 0 ? "border-danger" : "")">
-            <span class="text-muted small">Прострочені</span>
-            <span class="stat-value @(dashboard.Overdue.Count > 0 ? "text-danger" : "")">@dashboard.Overdue.Count</span>
-        </div>
+    <div class="kpi-cell @(overdue > 0 ? "is-alert tone-danger" : "tone-success")">
+        <span class="kpi-label">Термін минув</span>
+        <span class="kpi-value">@overdue.ToString("00")</span>
+        <span class="kpi-note">@(overdue > 0 ? "потребують уваги" : "усе вчасно")</span>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <section class="panel h-100" aria-labelledby="printers-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="printers-title">Принтери</h2>
+                    <p class="panel-subtitle">Що друкується зараз і скільки завдань чекає</p>
+                </div>
+                <a asp-page="/Queue/Index" class="panel-link">Черга →</a>
+            </div>
+
+            @if (dashboard.Printers.Count == 0)
+            {
+                <div class="empty-state">Немає активних принтерів. <a asp-page="/Printers/Edit">Додайте принтер</a>.</div>
+            }
+            else
+            {
+                <ul class="printer-list">
+                    @foreach (var printer in dashboard.Printers)
+                    {
+                        var job = printer.Printing;
+                        var (tone, state) = job is not null
+                            ? ("tone-accent", "Друкує")
+                            : printer.Printer.Status switch
+                            {
+                                PrinterStatus.Available => ("tone-success", "Вільний"),
+                                PrinterStatus.Maintenance => ("tone-warning", printer.Printer.Status.GetDisplayName()),
+                                _ => ("tone-neutral", printer.Printer.Status.GetDisplayName()),
+                            };
+                        <li class="printer-row @tone">
+                            <div>
+                                <div class="printer-name">@printer.Printer.Name</div>
+                                <div class="printer-model">@printer.Printer.Model</div>
+                            </div>
+                            <div><span class="pill @tone"><span class="dot"></span>@state</span></div>
+                            <div class="printer-job">
+                                @if (job is not null)
+                                {
+                                    var started = job.StartedAtUtc ?? now;
+                                    var ends = printer.EndsUtc ?? now;
+                                    var share = ends > started ? Math.Clamp((decimal)((now - started) / (ends - started)), 0, 1) : 1m;
+                                    <div class="printer-job-title">
+                                        <a asp-page="/Orders/Details" asp-route-id="@job.OrderItem.OrderId">№@job.OrderItem.OrderId</a>
+                                        · @job.OrderItem.Name, @job.Quantity шт
+                                    </div>
+                                    <div class="meter is-layers tone-accent mt-2" role="progressbar" aria-label="Хід друку" aria-valuenow="@Percent(share)" aria-valuemin="0" aria-valuemax="100">
+                                        <span style="width: @Percent(share)%"></span>
+                                    </div>
+                                    <div class="printer-job-meta">
+                                        <span>@Formats.Share(share)</span>
+                                        <span>до @printer.EndsUtc?.ToLocalTime().ToString("HH:mm")</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@(printer.Printer.Status == PrinterStatus.Available ? "Готовий до наступного завдання" : "Недоступний для друку")</span>
+                                }
+                            </div>
+                            <div class="printer-queue">
+                                <div class="kpi-label">У черзі</div>
+                                <div class="printer-queue-value">@printer.QueuedJobs</div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="panel h-100" aria-labelledby="month-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="month-title">Цей місяць</h2>
+                    <p class="panel-subtitle">@DateTime.Today.ToString("MMMM yyyy")</p>
+                </div>
+                <a asp-page="/Statistics/Index" class="panel-link">Звіт →</a>
+            </div>
+
+            <div class="metric-hero">
+                <div class="kpi-label">Дохід</div>
+                <div class="kpi-value">@Formats.Money(month.Orders.Revenue)</div>
+            </div>
+
+            <dl class="metric-list">
+                <div class="metric-row">
+                    <dt>Виконано замовлень</dt>
+                    <dd>@month.Orders.Completed</dd>
+                </div>
+                <div class="metric-row">
+                    <dt>Витрачено матеріалу</dt>
+                    <dd>@Formats.Grams(month.Materials.Sum(m => m.UsedGrams))</dd>
+                </div>
+                <div>
+                    <div class="metric-row mb-2">
+                        <dt>Частка браку</dt>
+                        <dd>@Formats.Share(month.Failures.FailedShare)</dd>
+                    </div>
+                    <div class="meter tone-danger" role="progressbar" aria-label="Частка браку" aria-valuenow="@Percent(month.Failures.FailedShare ?? 0)" aria-valuemin="0" aria-valuemax="100">
+                        <span style="width: @Percent(month.Failures.FailedShare ?? 0)%"></span>
+                    </div>
+                </div>
+            </dl>
+        </section>
     </div>
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-7">
-        <h2 class="h5">Принтери зараз</h2>
-        @if (dashboard.Printers.Count == 0)
-        {
-            <p class="text-muted">Немає активних принтерів. <a asp-page="/Printers/Edit">Додайте принтер</a>.</p>
-        }
-        else
-        {
-            <ul class="list-group mb-2">
-                @foreach (var printer in dashboard.Printers)
-                {
-                    <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                            <div class="fw-semibold">@printer.Printer.Name</div>
-                            @if (printer.Printing is { } job)
-                            {
-                                <div class="small">
-                                    Друкує: <a asp-page="/Orders/Details" asp-route-id="@job.OrderItem.OrderId">№@job.OrderItem.OrderId</a>,
-                                    @job.OrderItem.Name, @job.Quantity шт
-                                </div>
-                                <div class="small text-muted">Орієнтовно до @printer.EndsUtc?.ToLocalTime().ToString("g")</div>
-                            }
-                            else if (printer.Printer.Status != PrinterStatus.Available)
-                            {
-                                <div class="small text-muted">@printer.Printer.Status.GetDisplayName()</div>
-                            }
-                            else
-                            {
-                                <div class="small text-muted">Вільний</div>
-                            }
-                        </div>
-                        <span class="badge text-bg-light border text-nowrap">у черзі: @printer.QueuedJobs</span>
-                    </li>
-                }
-            </ul>
-            <a asp-page="/Queue/Index">Черга друку →</a>
-        }
+    <div class="col-xl-8">
+        <section class="panel h-100" aria-labelledby="overdue-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="overdue-title">Термін минув</h2>
+                    <p class="panel-subtitle">Відкриті замовлення, у яких минув термін виконання</p>
+                </div>
+                <a asp-page="/Orders/Index" class="panel-link">Замовлення →</a>
+            </div>
 
-        @if (dashboard.Overdue.Count > 0)
-        {
-            <h2 class="h5 mt-4 text-danger">Прострочені замовлення</h2>
-            <ul class="list-group">
-                @foreach (var order in dashboard.Overdue)
-                {
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span><a asp-page="/Orders/Details" asp-route-id="@order.Id">№@order.Id</a> @order.Customer.FullName, @order.Status.GetDisplayName().ToLowerInvariant()</span>
-                        <span class="text-danger text-nowrap">термін @order.DueDate?.ToString("d")</span>
-                    </li>
-                }
-            </ul>
-        }
+            @if (overdue == 0)
+            {
+                <div class="empty-state">Усі відкриті замовлення в межах термінів.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">№</th>
+                                <th scope="col">Клієнт</th>
+                                <th scope="col">Статус</th>
+                                <th scope="col" class="text-end">Термін</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in dashboard.Overdue)
+                            {
+                                var days = order.DueDate is { } due ? today.DayNumber - due.DayNumber : 0;
+                                <tr>
+                                    <td class="tabular"><a asp-page="/Orders/Details" asp-route-id="@order.Id">№@order.Id</a></td>
+                                    <td>@order.Customer.FullName</td>
+                                    <td><span class="pill @order.Status.Tone()"><span class="dot"></span>@order.Status.GetDisplayName()</span></td>
+                                    <td class="text-end text-nowrap tabular">
+                                        <span class="text-danger fw-semibold">@order.DueDate?.ToString("d")</span>
+                                        <div class="small text-muted">@days дн. тому</div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
     </div>
 
-    <div class="col-lg-5">
-        <h2 class="h5">Цей місяць</h2>
-        <dl class="row mb-2">
-            <dt class="col-7 fw-normal">Виконано замовлень</dt>
-            <dd class="col-5 text-end">@month.Orders.Completed</dd>
-            <dt class="col-7 fw-normal">Дохід</dt>
-            <dd class="col-5 text-end">@Formats.Money(month.Orders.Revenue)</dd>
-            <dt class="col-7 fw-normal">Витрачено матеріалу</dt>
-            <dd class="col-5 text-end">@Formats.Grams(month.Materials.Sum(m => m.UsedGrams))</dd>
-            <dt class="col-7 fw-normal">Частка браку</dt>
-            <dd class="col-5 text-end">@Formats.Share(month.Failures.FailedShare)</dd>
-        </dl>
-        <a asp-page="/Statistics/Index">Уся статистика →</a>
+    <div class="col-xl-4">
+        <section class="panel h-100" aria-labelledby="stock-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="stock-title">Залишки</h2>
+                    <p class="panel-subtitle">Матеріали нижче порогу поповнення</p>
+                </div>
+                <a asp-page="/Inventory/Index" class="panel-link">Склад →</a>
+            </div>
 
-        <h2 class="h5 mt-4">Залишки матеріалів</h2>
-        @if (Model.LowStock.Count == 0)
-        {
-            <p class="text-muted">Усіх матеріалів достатньо.</p>
-        }
-        else
-        {
-            <ul class="list-group mb-2">
-                @foreach (var stock in Model.LowStock)
-                {
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span>@stock.Material.FullName</span>
-                        <span class="text-danger text-nowrap">@Formats.Grams(stock.AvailableGrams) з порогу @Formats.Grams(stock.Material.LowStockThresholdGrams)</span>
-                    </li>
-                }
-            </ul>
-            <a asp-page="/Inventory/Receive">Прийняти котушку →</a>
-        }
+            @if (Model.LowStock.Count == 0)
+            {
+                <div class="empty-state">Усіх матеріалів достатньо.</div>
+            }
+            else
+            {
+                <ul class="stock-list mb-3">
+                    @foreach (var stock in Model.LowStock)
+                    {
+                        var threshold = stock.Material.LowStockThresholdGrams;
+                        var share = threshold > 0 ? stock.AvailableGrams / threshold : 0;
+                        <li>
+                            <div class="stock-row">
+                                <span>@stock.Material.FullName</span>
+                                <span class="stock-amount">@Formats.Grams(stock.AvailableGrams) / @Formats.Grams(threshold)</span>
+                            </div>
+                            <div class="meter tone-danger" role="progressbar" aria-label="Залишок @stock.Material.FullName від порогу" aria-valuenow="@Percent(share)" aria-valuemin="0" aria-valuemax="100">
+                                <span style="width: @Percent(share)%"></span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <a asp-page="/Inventory/Receive" class="btn btn-outline-primary btn-sm w-100">Прийняти котушку</a>
+            }
+        </section>
     </div>
 </div>

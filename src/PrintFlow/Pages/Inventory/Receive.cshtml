@@ -4,11 +4,16 @@
     ViewData["Title"] = "Нова котушка";
 }
 
-<h1 class="h3 mb-3">Нова котушка</h1>
+<div class="page-header">
+    <div>
+        <a asp-page="Index" class="back-link">← Склад</a>
+        <h1 class="h3">Нова котушка</h1>
+    </div>
+</div>
 
 @if (Model.MaterialOptions.Count == 0)
 {
-    <p>Спочатку <a asp-page="/Materials/Edit">додайте матеріал</a> до каталогу.</p>
+    <div class="empty-state">Спочатку <a asp-page="/Materials/Edit">додайте матеріал</a> до каталогу.</div>
     return;
 }
 
@@ -38,7 +43,7 @@
             <span asp-validation-for="Input.Note" class="text-danger"></span>
         </div>
     </div>
-    <div class="mt-4">
+    <div class="form-actions">
         <button type="submit" class="btn btn-primary">Додати</button>
         <a asp-page="Index" class="btn btn-link">Скасувати</a>
     </div>

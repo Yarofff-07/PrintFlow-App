@@ -1,83 +1,149 @@
+@{
+    // The first folder of the page path is its section: /Orders/Details -> Orders.
+    var pagePath = ViewContext.RouteData.Values["page"] as string ?? "/Index";
+    var section = pagePath.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Index";
+    var sections = new Dictionary<string, (string Title, string Page)>
+    {
+        ["Index"] = ("Головна", "/Index"),
+        ["Orders"] = ("Замовлення", "/Orders/Index"),
+        ["Queue"] = ("Черга друку", "/Queue/Index"),
+        ["Customers"] = ("Клієнти", "/Customers/Index"),
+        ["Printers"] = ("Принтери", "/Printers/Index"),
+        ["Materials"] = ("Матеріали", "/Materials/Index"),
+        ["Inventory"] = ("Склад", "/Inventory/Index"),
+        ["Statistics"] = ("Статистика", "/Statistics/Index"),
+        ["Settings"] = ("Налаштування", "/Settings/Index"),
+    };
+    var navGroups = new (string Label, string[] Sections)[]
+    {
+        ("Робота", ["Index", "Orders", "Queue", "Customers"]),
+        ("Виробництво", ["Printers", "Materials", "Inventory"]),
+        ("Аналітика", ["Statistics"]),
+    };
+    var title = ViewData["Title"] as string ?? "";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var userName = User.Identity?.Name ?? "";
+}
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="uk" data-bs-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - PrintFlow</title>
+    <meta name="color-scheme" content="dark" />
+    <title>@title - PrintFlow</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/PrintFlow.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-md navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-page="/Index">PrintFlow</a>
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                            aria-controls="mainNav" aria-expanded="false" aria-label="Відкрити меню">
-                        <span class="navbar-toggler-icon"></span>
-                    </button>
-                    <div class="navbar-collapse collapse" id="mainNav">
-                        <ul class="navbar-nav me-auto">
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Index">Головна</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Orders/Index">Замовлення</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Queue/Index">Черга</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Customers/Index">Клієнти</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Printers/Index">Принтери</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Materials/Index">Матеріали</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Inventory/Index">Склад</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Statistics/Index">Статистика</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Settings/Index">Налаштування</a>
+@if (signedIn)
+{
+    <div class="app">
+        <aside class="app-sidebar">
+            <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Головне меню">
+                <div class="sidebar-inner">
+                    <div class="sidebar-brand">
+                        <a asp-page="/Index" class="brand">
+                            <span class="brand-mark" aria-hidden="true">PF</span>
+                            <span class="brand-text">
+                                <span class="brand-name">PrintFlow</span>
+                                <span class="brand-tagline">Майстерня 3D-друку</span>
+                            </span>
+                        </a>
+                        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Закрити меню"></button>
+                    </div>
+
+                    <nav class="sidebar-nav" aria-label="Розділи">
+                        @foreach (var (label, items) in navGroups)
+                        {
+                            <div class="nav-group-label">@label</div>
+                            <ul class="nav-list">
+                                @foreach (var key in items)
+                                {
+                                    var active = key == section;
+                                    <li>
+                                        <a asp-page="@sections[key].Page" class="side-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)">@sections[key].Title</a>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </nav>
+
+                    <div class="sidebar-footer">
+                        <ul class="nav-list">
+                            <li>
+                                <a asp-page="/Settings/Index" class="side-link @(section == "Settings" ? "active" : "")" aria-current="@(section == "Settings" ? "page" : null)">Налаштування</a>
                             </li>
                         </ul>
-                        <span class="navbar-text me-3">@User.Identity.Name</span>
-                        <form method="post" asp-page="/Account/Logout">
-                            <button type="submit" class="btn btn-outline-secondary btn-sm">Вийти</button>
-                        </form>
+                        <div class="sidebar-copy">&copy; 2026 PrintFlow</div>
                     </div>
-                }
+                </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @if (TempData["Error"] is string error)
-            {
-                <div class="alert alert-danger" role="alert">@error</div>
-            }
-            @if (TempData["Message"] is string message)
-            {
-                <div class="alert alert-success" role="status">@message</div>
-            }
-            @RenderBody()
-        </main>
-    </div>
+        </aside>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 PrintFlow
+        <div class="app-main">
+            <header class="topbar">
+                <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Відкрити меню">
+                    <span class="burger" aria-hidden="true"></span>
+                </button>
+
+                <nav aria-label="Ви тут" class="topbar-crumbs">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item d-none d-sm-block"><a asp-page="/Index">PrintFlow</a></li>
+                        @if (sections.TryGetValue(section, out var current) && section != "Index" && current.Title != title)
+                        {
+                            <li class="breadcrumb-item"><a asp-page="@current.Page">@current.Title</a></li>
+                        }
+                        <li class="breadcrumb-item active" aria-current="page">@title</li>
+                    </ol>
+                </nav>
+
+                <div class="topbar-user">
+                    <span class="avatar" aria-hidden="true">@(userName.Length > 0 ? char.ToUpperInvariant(userName[0]) : '?')</span>
+                    <span class="user-name d-none d-md-inline">@userName</span>
+                    <form method="post" asp-page="/Account/Logout">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Вийти</button>
+                    </form>
+                </div>
+            </header>
+
+            <main role="main" class="app-content">
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="alert alert-danger" role="alert">@error</div>
+                }
+                @if (TempData["Message"] is string message)
+                {
+                    <div class="alert alert-success" role="status">@message</div>
+                }
+                @RenderBody()
+            </main>
         </div>
-    </footer>
+    </div>
+}
+else
+{
+    @* Sign-in, first launch and errors for visitors who are not signed in. *@
+    <main role="main" class="auth-shell">
+        <div class="auth-panel">
+            <div class="brand mb-4">
+                <span class="brand-mark" aria-hidden="true">PF</span>
+                <span class="brand-text">
+                    <span class="brand-name">PrintFlow</span>
+                    <span class="brand-tagline">Майстерня 3D-друку</span>
+                </span>
+            </div>
+            <div class="auth-card">
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="alert alert-danger" role="alert">@error</div>
+                }
+                @RenderBody()
+            </div>
+            <p class="auth-copy">&copy; 2026 PrintFlow</p>
+        </div>
+    </main>
+}
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

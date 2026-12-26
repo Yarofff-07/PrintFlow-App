@@ -4,17 +4,21 @@
     ViewData["Title"] = Model.Id is null ? "Нова позиція" : "Редагування позиції";
 }
 
-<p class="mb-2"><a asp-page="Details" asp-route-id="@Model.OrderId">← Замовлення №@Model.OrderId</a></p>
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<div class="page-header">
+    <div>
+        <a asp-page="Details" asp-route-id="@Model.OrderId" class="back-link">← Замовлення №@Model.OrderId</a>
+        <h1 class="h3">@ViewData["Title"]</h1>
+    </div>
+</div>
 
 @if (Model.MaterialOptions.Count == 0)
 {
-    <p>Спочатку <a asp-page="/Materials/Edit">додайте матеріал</a> до каталогу.</p>
+    <div class="empty-state">Спочатку <a asp-page="/Materials/Edit">додайте матеріал</a> до каталогу.</div>
     return;
 }
 @if (Model.PrinterOptions.Count == 0)
 {
-    <p>Спочатку <a asp-page="/Printers/Edit">додайте принтер</a>: його потужність і ставка потрібні для розрахунку ціни.</p>
+    <div class="empty-state">Спочатку <a asp-page="/Printers/Edit">додайте принтер</a>: його потужність і ставка потрібні для розрахунку ціни.</div>
     return;
 }
 
@@ -102,7 +106,7 @@
             <span asp-validation-for="Input.Notes" class="text-danger"></span>
         </div>
     </div>
-    <div class="mt-4">
+    <div class="form-actions">
         <button type="submit" class="btn btn-primary">Зберегти</button>
         <a asp-page="Details" asp-route-id="@Model.OrderId" class="btn btn-link">Скасувати</a>
     </div>

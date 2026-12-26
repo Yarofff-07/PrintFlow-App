@@ -4,9 +4,14 @@
     ViewData["Title"] = "Замовлення";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Замовлення</h1>
-    <a asp-page="Edit" class="btn btn-primary">Нове замовлення</a>
+<div class="page-header">
+    <div>
+        <h1 class="h3">Замовлення</h1>
+        <p class="page-subtitle">@(Model.Status is { } filter ? $"{filter.GetDisplayName()}: {Model.Items.Count}" : $"Усього: {Model.Items.Count}")</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Edit" class="btn btn-primary">Нове замовлення</a>
+    </div>
 </div>
 
 <nav aria-label="Фільтр за статусом">
@@ -24,11 +29,13 @@
     </ul>
 </nav>
 
-@if (Model.Items.Count == 0)
-{
-    <p>@(Model.Status is null ? "Замовлень ще немає." : "Замовлень із цим статусом немає.")</p>
-}
-else
-{
-    <partial name="_OrderTable" model="new PrintFlow.Pages.Shared.OrderTableModel(Model.Items)" />
-}
+<section class="panel panel-flush" aria-label="Список замовлень">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">@(Model.Status is null ? "Замовлень ще немає." : "Замовлень із цим статусом немає.")</div>
+    }
+    else
+    {
+        <partial name="_OrderTable" model="new PrintFlow.Pages.Shared.OrderTableModel(Model.Items)" />
+    }
+</section>

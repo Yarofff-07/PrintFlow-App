@@ -4,9 +4,14 @@
     ViewData["Title"] = "Налаштування цін";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3 gap-2 edit-form">
-    <h1 class="h3 mb-0">Налаштування цін</h1>
-    <a asp-page="Backups" class="btn btn-outline-secondary btn-sm text-nowrap">Резервні копії</a>
+<div class="page-header">
+    <div>
+        <h1 class="h3">Налаштування цін</h1>
+        <p class="page-subtitle">Тарифи для розрахунку вартості замовлень</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Backups" class="btn btn-outline-secondary">Резервні копії</a>
+    </div>
 </div>
 
 @if (!Model.IsConfigured)
@@ -47,7 +52,9 @@
             <span asp-validation-for="Input.MinimumOrderPrice" class="text-danger"></span>
         </div>
     </div>
-    <button type="submit" class="btn btn-primary mt-4">Зберегти</button>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Зберегти</button>
+    </div>
 </form>
 
 @section Scripts {

@@ -1,8 +1,9 @@
-@* A horizontal bar for a share from 0 to 1. The model is the share; the label goes in ViewData["Label"]. *@
+@* A horizontal bar for a share from 0 to 1. The model is the share; the label goes in ViewData["Label"],
+   an optional color class (see the tone-* classes in site.css) in ViewData["Tone"]. *@
 @model decimal
 @{
-    var percent = Math.Round(Math.Clamp(Model, 0, 1) * 100, 1);
+    var percent = Math.Round(Math.Clamp(Model, 0, 1) * 100, 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
-<div class="progress stat-bar" role="progressbar" aria-label="@ViewData["Label"]" aria-valuenow="@percent.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100">
-    <div class="progress-bar @ViewData["BarClass"]" style="width: @percent.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div>
+<div class="meter stat-bar @(ViewData["Tone"] ?? "tone-accent")" role="progressbar" aria-label="@ViewData["Label"]" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+    <span style="width: @percent%"></span>
 </div>

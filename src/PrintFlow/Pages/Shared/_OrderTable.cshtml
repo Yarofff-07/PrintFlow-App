@@ -24,30 +24,31 @@
         <tbody>
             @foreach (var order in Model.Orders)
             {
+                var overdue = order.IsOverdue(today);
                 <tr>
-                    <td>@order.Id</td>
+                    <td class="num text-start"><a asp-page="/Orders/Details" asp-route-id="@order.Id">№@order.Id</a></td>
                     @if (showCustomer)
                     {
                         <td>@order.Customer.FullName</td>
                     }
-                    <td><span class="badge @order.Status.BadgeClass()">@order.Status.GetDisplayName()</span></td>
-                    <td class="text-end">@order.Items.Count</td>
-                    <td class="text-end text-nowrap">@(order.TotalPrice is { } total ? Formats.Money(total) : "—")</td>
-                    <td>
+                    <td><span class="pill @order.Status.Tone()"><span class="dot"></span>@order.Status.GetDisplayName()</span></td>
+                    <td class="num">@order.Items.Count</td>
+                    <td class="num">@(order.TotalPrice is { } total ? Formats.Money(total) : "—")</td>
+                    <td class="num text-start">
                         @if (order.DueDate is { } due)
                         {
-                            <span class="@(order.IsOverdue(today) ? "text-danger fw-semibold" : "")">@due.ToString("d")</span>
-                            @if (order.IsOverdue(today))
+                            <span class="@(overdue ? "text-danger fw-semibold" : "")">@due.ToString("d")</span>
+                            @if (overdue)
                             {
-                                <span class="visually-hidden">прострочено</span>
+                                <span class="visually-hidden">термін минув</span>
                             }
                         }
                         else
                         {
-                            <span>—</span>
+                            <span class="text-muted">—</span>
                         }
                     </td>
-                    <td>@order.CreatedAtUtc.ToLocalTime().ToString("d")</td>
+                    <td class="num text-start text-muted">@order.CreatedAtUtc.ToLocalTime().ToString("d")</td>
                     <td class="text-end">
                         <a asp-page="/Orders/Details" asp-route-id="@order.Id" class="btn btn-outline-primary btn-sm">Відкрити</a>
                     </td>

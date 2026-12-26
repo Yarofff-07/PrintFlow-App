@@ -4,7 +4,12 @@
     ViewData["Title"] = Model.Id is null ? "Новий матеріал" : "Редагування матеріалу";
 }
 
-<h1 class="h3 mb-3">@ViewData["Title"]</h1>
+<div class="page-header">
+    <div>
+        <a asp-page="Index" class="back-link">← Матеріали</a>
+        <h1 class="h3">@ViewData["Title"]</h1>
+    </div>
+</div>
 
 <form method="post" class="edit-form">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
@@ -44,7 +49,7 @@
         <option value="PA"></option>
         <option value="PC"></option>
     </datalist>
-    <div class="mt-4">
+    <div class="form-actions">
         <button type="submit" class="btn btn-primary">Зберегти</button>
         <a asp-page="Index" class="btn btn-link">Скасувати</a>
     </div>

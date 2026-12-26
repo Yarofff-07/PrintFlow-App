@@ -5,50 +5,70 @@
     var file = Model.Item.ModelFile;
 }
 
-<p class="mb-2"><a asp-page="Details" asp-route-id="@Model.OrderId">← Замовлення №@Model.OrderId</a></p>
-<h1 class="h3 mb-1">Файл моделі</h1>
-<p class="mb-4">@Model.Item.Name, @Model.Item.Material.FullName</p>
+<div class="page-header">
+    <div>
+        <a asp-page="Details" asp-route-id="@Model.OrderId" class="back-link">← Замовлення №@Model.OrderId</a>
+        <h1 class="h3">Файл моделі</h1>
+        <p class="page-subtitle">@Model.Item.Name · @Model.Item.Material.FullName</p>
+    </div>
+</div>
 
-@if (file is not null)
-{
-    <div class="card card-body mb-4 edit-form">
-        <div class="d-flex justify-content-between align-items-start gap-2">
-            <div>
-                <a asp-page-handler="Download" asp-route-orderId="@Model.OrderId" asp-route-itemId="@Model.ItemId">@file.OriginalFileName</a>
-                <div class="small text-muted">
-                    @Formats.FileSize(file.SizeBytes), завантажено @file.UploadedAtUtc.ToLocalTime().ToString("g")
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="panel h-100" aria-labelledby="file-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="file-title">Поточний файл</h2>
                 </div>
             </div>
-            @if (Model.CanEdit)
+            @if (file is not null)
             {
-                <form method="post" asp-page-handler="Delete" data-confirm="Видалити файл «@file.OriginalFileName»?">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Видалити</button>
-                </form>
+                <dl class="details-list">
+                    <dt>Файл</dt>
+                    <dd><a asp-page-handler="Download" asp-route-orderId="@Model.OrderId" asp-route-itemId="@Model.ItemId">@file.OriginalFileName</a></dd>
+                    <dt>Розмір</dt>
+                    <dd class="num text-start">@Formats.FileSize(file.SizeBytes)</dd>
+                    <dt>Завантажено</dt>
+                    <dd class="num text-start">@file.UploadedAtUtc.ToLocalTime().ToString("g")</dd>
+                </dl>
+                <div class="form-actions">
+                    <a asp-page-handler="Download" asp-route-orderId="@Model.OrderId" asp-route-itemId="@Model.ItemId" class="btn btn-outline-primary btn-sm">Завантажити</a>
+                    @if (Model.CanEdit)
+                    {
+                        <form method="post" asp-page-handler="Delete" data-confirm="Видалити файл «@file.OriginalFileName»?">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Видалити</button>
+                        </form>
+                    }
+                </div>
             }
-        </div>
+            else
+            {
+                <div class="empty-state">Файл ще не додано.</div>
+            }
+        </section>
     </div>
-}
-else
-{
-    <p>Файл ще не додано.</p>
-}
 
-@if (Model.CanEdit)
-{
-    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="edit-form">
-        <label for="file" class="form-label">@(file is null ? "Додати STL-файл" : "Замінити іншим STL-файлом")</label>
-        <input type="file" id="file" name="file" class="form-control" accept=".stl" required
-               data-max-bytes="@ModelFileModel.MaxSizeBytes" data-max-bytes-message="Файл більший за 100 МБ."
-               aria-describedby="fileHelp" />
-        <div id="fileHelp" class="form-text">Лише .stl, до 100 МБ.</div>
-        @if (ViewData.ModelState["file"]?.Errors.FirstOrDefault() is { } error)
+    <div class="col-lg-6">
+        @if (Model.CanEdit)
         {
-            <div class="text-danger" role="alert">@error.ErrorMessage</div>
+            <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="edit-form h-100">
+                <label for="file" class="form-label">@(file is null ? "Додати STL-файл" : "Замінити іншим STL-файлом")</label>
+                <input type="file" id="file" name="file" class="form-control" accept=".stl" required
+                       data-max-bytes="@ModelFileModel.MaxSizeBytes" data-max-bytes-message="Файл більший за 100 МБ."
+                       aria-describedby="fileHelp" />
+                <div id="fileHelp" class="form-text">Лише .stl, до 100 МБ.</div>
+                @if (ViewData.ModelState["file"]?.Errors.FirstOrDefault() is { } error)
+                {
+                    <div class="text-danger" role="alert">@error.ErrorMessage</div>
+                }
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Завантажити</button>
+                </div>
+            </form>
         }
-        <button type="submit" class="btn btn-primary mt-3">Завантажити</button>
-    </form>
-}
-else
-{
-    <div class="alert alert-secondary edit-form">Замовлення вже не можна змінювати, тому файл доступний лише для завантаження.</div>
-}
+        else
+        {
+            <div class="alert alert-secondary">Замовлення вже не можна змінювати, тому файл доступний лише для завантаження.</div>
+        }
+    </div>
+</div>

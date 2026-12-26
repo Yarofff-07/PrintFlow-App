@@ -2,62 +2,73 @@
 @model PrintFlow.Pages.Materials.IndexModel
 @{
     ViewData["Title"] = "Матеріали";
+    var low = Model.Items.Count(s => s.IsLow);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Матеріали</h1>
-    <a asp-page="Edit" class="btn btn-primary">Додати матеріал</a>
+<div class="page-header">
+    <div>
+        <h1 class="h3">Матеріали</h1>
+        <p class="page-subtitle">Усього: @Model.Items.Count · мало на складі: @low</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="/Inventory/Receive" class="btn btn-outline-secondary">Прийняти котушку</a>
+        <a asp-page="Edit" class="btn btn-primary">Додати матеріал</a>
+    </div>
 </div>
 
-@if (Model.Items.Count == 0)
-{
-    <p>Матеріалів ще немає.</p>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th scope="col">Тип</th>
-                    <th scope="col">Колір</th>
-                    <th scope="col">Бренд</th>
-                    <th scope="col" class="text-end">Ціна за кг, грн</th>
-                    <th scope="col" class="text-end">Залишок, г</th>
-                    <th scope="col" class="text-end">Поріг залишку, г</th>
-                    <th scope="col"><span class="visually-hidden">Дії</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var stock in Model.Items)
-                {
-                    var material = stock.Material;
-                    <tr class="@(material.IsActive ? "" : "table-light text-muted")">
-                        <td>
-                            @material.Type
-                            @if (!material.IsActive)
-                            {
-                                <span class="badge text-bg-secondary">Неактивний</span>
-                            }
-                        </td>
-                        <td>@material.Color</td>
-                        <td>@material.Brand</td>
-                        <td class="text-end">@material.PricePerKg.ToString("N2")</td>
-                        <td class="text-end">
-                            @if (stock.IsLow)
-                            {
-                                <span class="badge text-bg-warning">Мало</span>
-                            }
-                            @stock.AvailableGrams.ToString("#,0.##")
-                        </td>
-                        <td class="text-end">@material.LowStockThresholdGrams.ToString("N0")</td>
-                        <td class="text-end text-nowrap">
-                            <a asp-page="Edit" asp-route-id="@material.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
-                            <partial name="_ActiveToggle" model="(material.Id, material.IsActive)" />
-                        </td>
+<section class="panel panel-flush" aria-label="Каталог матеріалів">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state">Матеріалів ще немає.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">Тип</th>
+                        <th scope="col">Колір</th>
+                        <th scope="col">Бренд</th>
+                        <th scope="col" class="text-end">Ціна за кг, грн</th>
+                        <th scope="col" class="text-end">Залишок, г</th>
+                        <th scope="col" class="text-end">Поріг залишку, г</th>
+                        <th scope="col"><span class="visually-hidden">Дії</span></th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+                </thead>
+                <tbody>
+                    @foreach (var stock in Model.Items)
+                    {
+                        var material = stock.Material;
+                        <tr class="@(material.IsActive ? "" : "is-inactive")">
+                            <td>
+                                <span class="fw-semibold">@material.Type</span>
+                                @if (!material.IsActive)
+                                {
+                                    <span class="pill tone-neutral ms-1">Неактивний</span>
+                                }
+                            </td>
+                            <td>@material.Color</td>
+                            <td>@material.Brand</td>
+                            <td class="num">@material.PricePerKg.ToString("N2")</td>
+                            <td class="num">
+                                @if (stock.IsLow)
+                                {
+                                    <span class="pill tone-danger me-1">Мало</span>
+                                }
+                                <span class="@(stock.IsLow ? "text-danger" : "")">@stock.AvailableGrams.ToString("#,0.##")</span>
+                            </td>
+                            <td class="num text-muted">@material.LowStockThresholdGrams.ToString("N0")</td>
+                            <td>
+                                <div class="row-actions">
+                                    <a asp-page="Edit" asp-route-id="@material.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
+                                    <partial name="_ActiveToggle" model="(material.Id, material.IsActive)" />
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -29,13 +29,33 @@ public static class Formats
 
     public static string Size(decimal x, decimal y, decimal z) => $"{x:0.##} × {y:0.##} × {z:0.##}";
 
-    public static string BadgeClass(this OrderStatus status) => status switch
+    /// <summary>The color class (see site.css) for an order status: dots, pills and meters.</summary>
+    public static string Tone(this OrderStatus status) => status switch
     {
-        OrderStatus.New => "text-bg-primary",
-        OrderStatus.Scheduled => "text-bg-info",
-        OrderStatus.InProgress => "text-bg-warning",
-        OrderStatus.Completed => "text-bg-success",
-        _ => "text-bg-secondary",
+        OrderStatus.New => "tone-info",
+        OrderStatus.Scheduled => "tone-warning",
+        OrderStatus.InProgress => "tone-accent",
+        OrderStatus.Completed => "tone-success",
+        _ => "tone-neutral",
+    };
+
+    /// <summary>The color class for a print job status.</summary>
+    public static string Tone(this PrintJobStatus status) => status switch
+    {
+        PrintJobStatus.Queued => "tone-info",
+        PrintJobStatus.Printing => "tone-accent",
+        PrintJobStatus.Done => "tone-success",
+        PrintJobStatus.Failed => "tone-danger",
+        _ => "tone-neutral",
+    };
+
+    /// <summary>The color class for a printer: inactive printers are neutral whatever their status.</summary>
+    public static string Tone(this PrinterStatus status, bool isActive = true) => (isActive, status) switch
+    {
+        (false, _) => "tone-neutral",
+        (_, PrinterStatus.Available) => "tone-success",
+        (_, PrinterStatus.Maintenance) => "tone-warning",
+        _ => "tone-neutral",
     };
 
     /// <summary>The label of the button that moves an order to <paramref name="status"/>.</summary>

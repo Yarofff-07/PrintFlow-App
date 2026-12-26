@@ -5,33 +5,56 @@
     var customer = Model.Customer;
 }
 
-<p class="mb-2"><a asp-page="Index">← Клієнти</a></p>
-<div class="d-flex justify-content-between align-items-start mb-3 gap-2">
-    <h1 class="h3 mb-0">@customer.FullName</h1>
-    <div class="text-nowrap">
-        <a asp-page="Edit" asp-route-id="@customer.Id" class="btn btn-outline-primary btn-sm">Змінити</a>
-        <a asp-page="/Orders/Edit" asp-route-customerId="@customer.Id" class="btn btn-primary btn-sm">Нове замовлення</a>
+<div class="page-header">
+    <div>
+        <a asp-page="Index" class="back-link">← Клієнти</a>
+        <h1 class="h3">@customer.FullName</h1>
+        <p class="page-subtitle">Замовлень: @customer.Orders.Count</p>
+    </div>
+    <div class="page-actions">
+        <a asp-page="Edit" asp-route-id="@customer.Id" class="btn btn-outline-secondary">Змінити</a>
+        <a asp-page="/Orders/Edit" asp-route-customerId="@customer.Id" class="btn btn-primary">Нове замовлення</a>
     </div>
 </div>
 
-<dl class="row mb-4">
-    <dt class="col-sm-3">Телефон</dt>
-    <dd class="col-sm-9">@(customer.Phone ?? "—")</dd>
-    <dt class="col-sm-3">Email</dt>
-    <dd class="col-sm-9">@(customer.Email ?? "—")</dd>
-    @if (customer.Notes is not null)
-    {
-        <dt class="col-sm-3">Примітки</dt>
-        <dd class="col-sm-9 text-prewrap">@customer.Notes</dd>
-    }
-</dl>
+<div class="row g-4">
+    <div class="col-xl-4">
+        <section class="panel h-100" aria-labelledby="contacts-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="contacts-title">Контакти</h2>
+                </div>
+            </div>
+            <dl class="details-list">
+                <dt>Телефон</dt>
+                <dd class="num text-start">@(customer.Phone ?? "—")</dd>
+                <dt>Email</dt>
+                <dd>@(customer.Email ?? "—")</dd>
+                @if (customer.Notes is not null)
+                {
+                    <dt>Примітки</dt>
+                    <dd class="text-prewrap">@customer.Notes</dd>
+                }
+            </dl>
+        </section>
+    </div>
 
-<h2 class="h5">Замовлення</h2>
-@if (customer.Orders.Count == 0)
-{
-    <p>Замовлень ще немає.</p>
-}
-else
-{
-    <partial name="_OrderTable" model="new PrintFlow.Pages.Shared.OrderTableModel(customer.Orders, ShowCustomer: false)" />
-}
+    <div class="col-xl-8">
+        <section class="panel panel-flush h-100" aria-labelledby="customer-orders-title">
+            <div class="panel-header">
+                <div>
+                    <h2 class="panel-title" id="customer-orders-title">Замовлення</h2>
+                    <p class="panel-subtitle">Від найновішого</p>
+                </div>
+            </div>
+            @if (customer.Orders.Count == 0)
+            {
+                <div class="empty-state">Замовлень ще немає.</div>
+            }
+            else
+            {
+                <partial name="_OrderTable" model="new PrintFlow.Pages.Shared.OrderTableModel(customer.Orders, ShowCustomer: false)" />
+            }
+        </section>
+    </div>
+</div>
