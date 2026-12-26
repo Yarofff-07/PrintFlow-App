@@ -34,7 +34,7 @@ public static class Formats
     {
         OrderStatus.New => "tone-info",
         OrderStatus.Scheduled => "tone-warning",
-        OrderStatus.InProgress => "tone-accent",
+        OrderStatus.InProgress => "tone-progress",
         OrderStatus.Completed => "tone-success",
         _ => "tone-neutral",
     };
@@ -43,7 +43,7 @@ public static class Formats
     public static string Tone(this PrintJobStatus status) => status switch
     {
         PrintJobStatus.Queued => "tone-info",
-        PrintJobStatus.Printing => "tone-accent",
+        PrintJobStatus.Printing => "tone-progress",
         PrintJobStatus.Done => "tone-success",
         PrintJobStatus.Failed => "tone-danger",
         _ => "tone-neutral",

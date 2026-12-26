@@ -29,8 +29,19 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <title>@title - PrintFlow</title>
+    @* Picks the theme before the page is drawn, so it never flashes: the saved choice, else the system one. *@
+    <script>
+        (() => {
+            let theme = null;
+            try { theme = localStorage.getItem("pf-theme"); } catch { }
+            if (theme !== "light" && theme !== "dark") {
+                theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+            }
+            document.documentElement.setAttribute("data-bs-theme", theme);
+        })();
+    </script>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -75,7 +86,7 @@
                                 <a asp-page="/Settings/Index" class="side-link @(section == "Settings" ? "active" : "")" aria-current="@(section == "Settings" ? "page" : null)">Налаштування</a>
                             </li>
                         </ul>
-                        <div class="sidebar-copy">&copy; 2026 PrintFlow</div>
+                        <div class="sidebar-copy">&copy; 2026&ndash;2027 PrintFlow</div>
                     </div>
                 </div>
             </div>
@@ -99,8 +110,13 @@
                 </nav>
 
                 <div class="topbar-user">
+                    <partial name="_ThemeToggle" />
+                    <span class="topbar-divider d-none d-md-block" aria-hidden="true"></span>
                     <span class="avatar" aria-hidden="true">@(userName.Length > 0 ? char.ToUpperInvariant(userName[0]) : '?')</span>
-                    <span class="user-name d-none d-md-inline">@userName</span>
+                    <span class="user-text d-none d-md-flex">
+                        <span class="user-name">@userName</span>
+                        <span class="user-role">Адміністратор</span>
+                    </span>
                     <form method="post" asp-page="/Account/Logout">
                         <button type="submit" class="btn btn-outline-secondary btn-sm">Вийти</button>
                     </form>
@@ -124,6 +140,7 @@
 else
 {
     @* Sign-in, first launch and errors for visitors who are not signed in. *@
+    <div class="auth-theme"><partial name="_ThemeToggle" /></div>
     <main role="main" class="auth-shell">
         <div class="auth-panel">
             <div class="brand mb-4">
@@ -140,7 +157,7 @@ else
                 }
                 @RenderBody()
             </div>
-            <p class="auth-copy">&copy; 2026 PrintFlow</p>
+            <p class="auth-copy">&copy; 2026&ndash;2027 PrintFlow</p>
         </div>
     </main>
 }

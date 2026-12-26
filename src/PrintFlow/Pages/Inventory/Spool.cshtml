@@ -36,7 +36,7 @@
                 </div>
             </div>
             <div class="kpi-value mb-2">@Formats.Grams(spool.RemainingGrams)</div>
-            <div class="meter is-layers @(left < 0.2m ? "tone-danger" : "tone-accent") mb-2" role="progressbar" aria-label="Залишок від початкової ваги" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+            <div class="meter @(left < 0.2m ? "tone-danger" : "tone-accent") mb-2" role="progressbar" aria-label="Залишок від початкової ваги" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
                 <span style="width: @percent%"></span>
             </div>
             <div class="printer-job-meta">

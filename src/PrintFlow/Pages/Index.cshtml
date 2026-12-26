@@ -37,13 +37,13 @@
     {
         <a asp-page="/Orders/Index" asp-route-status="@status" class="kpi-cell @status.Tone()">
             <span class="kpi-label">@status.GetDisplayName()</span>
-            <span class="kpi-value">@count.ToString("00")</span>
+            <span class="kpi-value">@count</span>
             <span class="kpi-note">@KpiNote(status, count)</span>
         </a>
     }
     <div class="kpi-cell @(overdue > 0 ? "is-alert tone-danger" : "tone-success")">
         <span class="kpi-label">Термін минув</span>
-        <span class="kpi-value">@overdue.ToString("00")</span>
+        <span class="kpi-value">@overdue</span>
         <span class="kpi-note">@(overdue > 0 ? "потребують уваги" : "усе вчасно")</span>
     </div>
 </div>
@@ -70,7 +70,7 @@
                     {
                         var job = printer.Printing;
                         var (tone, state) = job is not null
-                            ? ("tone-accent", "Друкує")
+                            ? ("tone-progress", "Друкує")
                             : printer.Printer.Status switch
                             {
                                 PrinterStatus.Available => ("tone-success", "Вільний"),
@@ -93,7 +93,7 @@
                                         <a asp-page="/Orders/Details" asp-route-id="@job.OrderItem.OrderId">№@job.OrderItem.OrderId</a>
                                         · @job.OrderItem.Name, @job.Quantity шт
                                     </div>
-                                    <div class="meter is-layers tone-accent mt-2" role="progressbar" aria-label="Хід друку" aria-valuenow="@Percent(share)" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="meter tone-progress mt-2" role="progressbar" aria-label="Хід друку" aria-valuenow="@Percent(share)" aria-valuemin="0" aria-valuemax="100">
                                         <span style="width: @Percent(share)%"></span>
                                     </div>
                                     <div class="printer-job-meta">
