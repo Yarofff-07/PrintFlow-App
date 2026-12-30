@@ -33,8 +33,8 @@
 Потрібен [.NET SDK 10](https://dotnet.microsoft.com/download).
 
 ```powershell
-git clone https://github.com/Yarofff-07/PrintFlow.git
-cd PrintFlow
+git clone https://github.com/Yarofff-07/PrintFlow-App.git
+cd PrintFlow-App
 dotnet run --project src/PrintFlow --launch-profile http
 ```
 
